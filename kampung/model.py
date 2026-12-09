@@ -15,6 +15,7 @@ from .facing import check_actor as check_facing
 from .world import World
 from .dressing import check_shot as check_dressing
 from .bilik import check_shot as check_bilik
+from . import ghost
 
 FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
 def write(path, value):
@@ -45,7 +46,7 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
-    for name in ('editorial.json','dialogue.json'):
+    for name in ('editorial.json','dialogue.json','screenplay.json'):
         opt=ep/name
         if opt.exists() or opt.is_symlink():
             h.update(name.encode()+b"\0"+private_file(ep,name).read_bytes()+b"\0")
@@ -116,6 +117,11 @@ def load(ep):
             for b in a['acting']:
                 if b.get('target') and (b['target'] not in {*aitems,*objects} or b['target']==a['id']):
                     raise ValueError(f"{s['id']}: invalid target {b['target']}")
+            if ghost.is_ghost(cast[a['id']]):
+                if w not in facing_worlds:facing_worlds[w]=World(location)
+                ghost.verify(s,a,cast[a['id']],facing_worlds[w],project['fps'])
+                continue
+            ghost.verify(s,a,cast[a['id']],None,project['fps'])
             actor_checks(s,a,cast[a['id']],location,objects)
             if cast[a['id']].get('rig')=='illustrated' or 'heading' in a or any(
                 i['act']=='turn' or {'glance','turn_to','turn_seconds'}.intersection(i) for i in a['acting']):
@@ -155,7 +161,13 @@ def load(ep):
     ed=optional(ep)
     if ed:check(ep,ed,cast,worlds,treat)
     from .speech import optional as dialogue,verify
-    verify(dialogue(ep),project,cast,treat)
+    words=dialogue(ep)
+    verify(words,project,cast,treat)
+    from . import screenplay
+    script=screenplay.optional(ep)
+    if script:
+        if ed:raise ValueError("choose screenplay.json or legacy editorial.json as the sole editorial source")
+        screenplay.bind(script,project,cast,worlds,treat,words)
     return project,cast,worlds,treat
 
 def plan(ep):

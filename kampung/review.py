@@ -11,6 +11,7 @@ from .composition import anchor
 from .terrain_motion import entries_through_walls
 from .facing import wrap
 from .dressing import concern as dressing_concern
+from . import ghost
 
 def issues(project,cast,worlds,treat):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
@@ -70,7 +71,10 @@ def issues(project,cast,worlds,treat):
                     y=world.path_support((x,z))
                     tall=cast[s['focus']]['height']
                     person=actors[s['focus']]
-                    if active(person,t)[0] in MOTIONS:
+                    if ghost.is_ghost(cast[s['focus']]):
+                        aa=ghost.anchors(world,cast[s['focus']],person,t,on+t)
+                        lo=c.point(aa['base']);hi=c.point(aa['crown'])
+                    elif active(person,t)[0] in MOTIONS:
                         joints=pose(world,cast[s['focus']],person,t,c)
                         lo=c.point(joints['hip']);hi=c.point(joints['head'])
                     else:
@@ -104,13 +108,14 @@ def zoom_audits(project,cast,worlds,treat):
         clock+=round(s['duration']*fps)/fps
     return warns,data
 
-def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None):
+def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None):
     report=dict(schema_version=1,source_hash=plan['source_hash'],frames=plan['frames'],
           warnings=warnings,manual_approval=reviewed,limitations="Samples check coordinates/continuity, not semantics, occlusion, lip sync or visual taste.")
     if dressing:report['dressing']=dressing
     if zooms:report['zooms']=zooms
     if povs:report['pov']=povs
     if directions:report['direction']=directions
+    if screenplay:report['screenplay']=screenplay
     if dialogue:
         report['dialogue']=dialogue
         report['limitations']+=' Dialogue checks do not infer phonemes or certify synchronization.'

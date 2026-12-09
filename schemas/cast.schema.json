@@ -144,7 +144,162 @@
       "rig": {
         "enum": [
           "legacy",
-          "illustrated"
+          "illustrated",
+          "apparition"
+        ]
+      },
+      "ghost": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "enum": [
+              "bound_shroud",
+              "loose_veil"
+            ]
+          },
+          "motion": {
+            "enum": [
+              "still",
+              "hop",
+              "drift"
+            ]
+          },
+          "lift_m": {
+            "type": "number",
+            "minimum": 0.08,
+            "maximum": 0.42
+          },
+          "eyes": {
+            "enum": [
+              "sunken",
+              "milky",
+              "veiled"
+            ]
+          },
+          "brows": {
+            "enum": [
+              "level",
+              "pinched",
+              "absent"
+            ]
+          },
+          "jaw": {
+            "enum": [
+              "oval",
+              "angular",
+              "long"
+            ]
+          },
+          "mouth": {
+            "enum": [
+              "sealed",
+              "hollow",
+              "downturned"
+            ]
+          },
+          "cover": {
+            "enum": [
+              "open",
+              "half",
+              "narrow"
+            ]
+          },
+          "hollows": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 0.85
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "required": [
+          "form",
+          "motion",
+          "eyes",
+          "brows",
+          "jaw",
+          "mouth",
+          "cover",
+          "hollows",
+          "accent"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "motion": {
+                  "const": "hop"
+                }
+              },
+              "required": [
+                "motion"
+              ]
+            },
+            "then": {
+              "properties": {
+                "form": {
+                  "const": "bound_shroud"
+                },
+                "lift_m": {
+                  "type": "number",
+                  "minimum": 0.08,
+                  "maximum": 0.23
+                }
+              },
+              "required": [
+                "lift_m"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "motion": {
+                  "const": "drift"
+                }
+              },
+              "required": [
+                "motion"
+              ]
+            },
+            "then": {
+              "properties": {
+                "form": {
+                  "const": "loose_veil"
+                },
+                "lift_m": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 0.42
+                }
+              },
+              "required": [
+                "lift_m"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "motion": {
+                  "const": "still"
+                }
+              },
+              "required": [
+                "motion"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "lift_m"
+                ]
+              }
+            }
+          }
         ]
       },
       "portrait_age": {"enum": ["teen", "adult", "older"]},
@@ -244,6 +399,64 @@
             "hair": {
               "const": "scarf"
             }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "rig": {
+              "const": "apparition"
+            }
+          },
+          "required": [
+            "rig"
+          ]
+        },
+        "then": {
+          "required": [
+            "ghost"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "parts"
+                ]
+              },
+              {
+                "required": [
+                  "hair"
+                ]
+              },
+              {
+                "required": [
+                  "garment"
+                ]
+              },
+              {
+                "required": [
+                  "shoe"
+                ]
+              },
+              {
+                "required": [
+                  "pattern"
+                ]
+              },
+              {
+                "required": [
+                  "blink_offset"
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "not": {
+            "required": [
+              "ghost"
+            ]
           }
         }
       }

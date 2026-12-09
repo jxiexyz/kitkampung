@@ -47,16 +47,20 @@ def subject(s,w,cast,t,elapsed):
         eye=s['camera'][0]['eye'];yaw=facing.from_vector(eye[0]-a[0],eye[2]-a[2])
         return a,height,yaw
     actor=next(a for a in s['actors'] if a['id']==v['id']); design=cast[actor['id']]
+    from . import ghost
     x,z=sample(actor['path'],t,'at'); h=design['height']
     b=actor.get('heading')
     if b is None:
         pos=s['camera'][0]['eye']
         b=facing.trajectory(actor,t)
         if b is None:b=facing.from_vector(pos[0]-x,pos[2]-z)
-    point=(x,w.path_support((x,z),continuous=True)+FRACTION.get(q['size'],.61)*h,z)
+    support=ghost.anchors(w,design,actor,t,elapsed)['base'][1] if ghost.is_ghost(design) else w.path_support((x,z),continuous=True)
+    point=(x,support+FRACTION.get(q['size'],.61)*h,z)
     if q['size']=='two_shot':
         other=next(a for a in s['actors'] if a['id']==q['secondary']); oh=cast[other['id']]['height']
-        xx,zz=sample(other['path'],t,'at');p2=(xx,w.path_support((xx,zz),continuous=True)+.61*oh,zz)
+        xx,zz=sample(other['path'],t,'at'); second=cast[other['id']]
+        support=ghost.anchors(w,second,other,t,elapsed)['base'][1] if ghost.is_ghost(second) else w.path_support((xx,zz),continuous=True)
+        p2=(xx,support+.61*oh,zz)
         point=tuple((u+v)*.5 for u,v in zip(point,p2))
         h=max(h,oh)
     return point,h,b

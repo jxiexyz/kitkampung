@@ -29,7 +29,11 @@ def snap(ep,p,beat):
 
 def learn(ep,p,beat,reviewer,category,problem,correction,reuse=False,issue=None):
     idea=optional(ep)
-    if idea is None:raise ValueError("learn requires an authored editorial episode and its evidence frames")
+    if idea is None:
+        from .screenplay import optional as screenplay
+        script=screenplay(ep)
+        if script is None:raise ValueError("learn requires an editorial or screenplay episode and its evidence frames")
+        idea=script['brief']
     r=clean(reviewer,'reviewer')
     a=clean(problem,'problem');b=clean(correction,'correction')
     if category not in CATEGORIES:raise ValueError("missing or invalid feedback category")

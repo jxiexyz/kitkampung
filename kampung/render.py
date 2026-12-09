@@ -9,7 +9,7 @@ from .poses import active,SEAT,BED
 from .zoom import view as shot_view
 from .motion import clamp
 from .style import grade,sky,palette,ROOT,json_read
-from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art
+from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art, ghost
 from .world import World
 from .captions import paint,srt
 
@@ -41,6 +41,7 @@ class Renderer:
                 img=rimba_look.mist(img,c,p,world.data);d=ImageDraw.Draw(img)
                 rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical' and not bilik_host(*o['at'])])
                 for a in shot['actors']:
+                    if ghost.is_ghost(self.cast[a['id']]):continue
                     at,*_=state(a,t)
                     rimba_look.cast_shadow(d,c,p,world,at,self.cast[a['id']]['height'])
             inside=next((a for a in world.decks if a.inside(c.eye)),None)
@@ -116,7 +117,7 @@ class Renderer:
             def mouth(actor):
                 return self.speech.sample(shot['id'],actor['id'],t) if self.speech else None
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
-                if kind==1:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img,mouth=mouth(v))
+                if kind==1:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img,mouth=mouth(v),elapsed=elapsed)
                 elif kind==2:
                     room_prop,mode=v
                     if mode=='plain':dressing_art.paint(d,c,p,room_prop)
@@ -135,7 +136,7 @@ class Renderer:
                             rimba_look.lamp_halo(layer,c,p,obj,world.path_support(obj['at']))
                         world.paint_object(ld,c,p,obj,elapsed,wind)
                     elif kind==4:dressing_art.paint(ld,c,p,obj)
-                    else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj))
+                    else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj),elapsed=elapsed)
                     img.paste(layer,(0,0),mask)
                 elif v['kind']==bilik.KIND:
                     host=next(a for a in bilik_decks if a.source['id']==v['id'])

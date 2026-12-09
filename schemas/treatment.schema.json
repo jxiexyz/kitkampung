@@ -522,7 +522,8 @@
                           "startle",
                           "straighten",
                           "wake",
-                          "turn"
+                          "turn",
+                          "haunt"
                         ]
                       },
                       "face": {
@@ -541,6 +542,9 @@
                         "type": "number",
                         "minimum": 0.22,
                         "maximum": 5.0
+                      },
+                      "expression": {
+                        "enum": ["still", "sorrow", "menace", "hushed"]
                       },
                       "glance": {
                         "type": "number",

@@ -83,3 +83,11 @@ Perbesar lensa dari wide ke dekat dalam satu pengambilan stabil, dengan target a
 ### POV dan penyutradaraan kamera
 
 Tulis bidikan mata tokoh dengan tangan dan benda portabel, atau tentukan tujuan, sudut dan gerak kamera yang benar-benar dirender. [Cinematic Direction & POV guide](docs/cinematic-direction.md) memuat contoh ponsel, senter, dan cara menguji kontinuitas.
+
+### Kit hantu opsional
+
+[Kit hantu: wajah, siluet, gerak](docs/kit-hantu.md) membuat cast hantu per episode tanpa mengubah mesin: pocong dengan lompatan pendek dan sosok rambut panjang yang melayang atau diam. Pilih bidang wajah, mata, rahang, kain, warna serta ekspresi. Gunakan perintah `ghost` untuk blueprint/lembar desain, dan `design` untuk cast yang sudah diimpor. Episode manusia yang tidak memilihnya tetap sama.
+
+### Storytelling / screenplay workbench
+
+[Workbench authoring guide](docs/storytelling-workbench.md): draft a story and dialogue before blocking shots, then bind actual actor/prop/location evidence, decisions, reveals, narration and clean captions to the cut. Two independent sample episodes exercise the same runtime. No screenplay generator, automatic storytelling score or voice engine; record the clean words externally and import local files if needed.

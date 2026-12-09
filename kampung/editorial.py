@@ -96,6 +96,10 @@ def points_for(s,w,cast,t,absolute,target,c):
     if target['kind']=='actor':
         a=next(a for a in s['actors'] if a['id']==id)
         at,_,act,*_=state(a,t); x,z=at; y=w.path_support(at);h=cast[id]['height']
+        if cast[id].get('rig')=='apparition':
+            from .ghost import anchors
+            q=anchors(w,cast[id],a,t,absolute)
+            return q['head'],[(x-.115*h,q['base'][1],z),(x+.115*h,q['crown'][1],z)],act
         if act in MOTIONS:
             m=pose(w,cast[id],a,t,c)
             rp=[*m['hands'],*m['feet'],m['hip'],m['head']]

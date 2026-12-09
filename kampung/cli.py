@@ -10,7 +10,7 @@ from .model import episode,load,plan,compiled,write,private_file
 from .review import issues,write_report,zoom_audits
 from .render import Renderer,render_video,binaries,run
 from .style import ROOT,json_read
-from . import editorial,feedback,speech,pov,director
+from . import editorial,feedback,speech,pov,director,screenplay
 from .dressing import inventory
 
 def init(ep):
@@ -22,18 +22,20 @@ def init(ep):
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
+        if cmd in ('brief','screenplay'):
+            b.add_argument('--draft',action='store_true',help='Review story structure before any shots are bound')
         if cmd=='render':b.add_argument('--proxy',action='store_true',help="Fast 450×800 review, never marketed as native master")
         if cmd in ('stills','storyboard'):b.add_argument('--native',action='store_true')
-        if cmd=='npc':
-            b.add_argument('--blueprint',default='npc.json')
+        if cmd in ('npc','ghost'):
+            b.add_argument('--blueprint',default=cmd+'.json')
             b.add_argument('--palette')
             b.add_argument('--apply',action='store_true',help='Append new IDs to this episode cast, never replacing records')
         if cmd=='design':
             b.add_argument('--character',required=True)
             b.add_argument('--palette')
-            b.add_argument('--compare',action='store_true',help='Include legacy actor output on the same rehearsal stage')
+            b.add_argument('--compare',action='store_true',help='Include legacy human actor output on the same rehearsal stage')
         if cmd=='learn':
             for flag in ('beat','reviewer','category','problem','correction','issue','resolve','verification'):
                 b.add_argument('--'+flag)
@@ -79,8 +81,9 @@ def main(argv=None):
             else:
                 from examples.demo import demo
             demo(ep);print(ep);return 0
-        if args.command=='npc':
-            from .npc import create
+        if args.command in ('npc','ghost'):
+            from . import npc,ghost
+            create = ghost.create if args.command=='ghost' else npc.create
             print(create(ep,args.blueprint,args.palette,apply=args.apply))
             return 0
         if args.command=='design':
@@ -96,15 +99,43 @@ def main(argv=None):
             validate('project',project)
             pal=args.palette or project['palette']
             if pal not in json_read(ROOT/'configs'/'palettes.json'):raise ValueError(f'unknown palette: {pal}')
-            print(build(ep,cast[args.character],pal,args.compare))
+            actor=cast[args.character]
+            if actor.get('rig')=='apparition':
+                if args.compare:raise ValueError('for ghosts use the regular design sheet; --compare is legacy human only')
+                from .ghost_sheet import build_sheet
+                print(build_sheet(ep,actor,pal))
+            else:print(build(ep,actor,pal,args.compare))
             return 0
+        if args.command=='screenplay' or (args.command=='brief' and args.draft):
+            src=screenplay.optional(ep)
+            if not src:raise ValueError('write screenplay.json first; see docs/storytelling-workbench.md')
+            if args.draft:
+                editable=screenplay.inspect_story(src)
+                result=screenplay.report(src,editable)
+                result['script_sha256']=file_hash(private_file(ep,screenplay.SOURCE))
+            else:
+                vals=load(ep)
+                editable,_,frames,timed,warnings,seconds=screenplay.bind(src,*vals,speech.optional(ep))
+                result=screenplay.report(src,editable,frames,timed,warnings,seconds,vals[0]['fps'])
+                from .model import source_hash
+                result['source_hash']=source_hash(ep)
+            screenplay.save(ep,src,result)
+            print(json.dumps(result,ensure_ascii=False,indent=2));return 0
         if args.command=='plan':
             p=plan(ep);print(f"{len(p['timeline'])} shots, {p['frames']} frames. Source fingerprint {p['source_hash'][:12]}")
             return 0
         if args.command=='brief':
             vals=load(ep)
+            src=screenplay.optional(ep)
             ed=editorial.optional(ep)
-            if ed:
+            if src:
+                h=plan(ep)
+                editable,adapter,frames,timed,warnings,seconds=screenplay.bind(src,*vals,speech.optional(ep))
+                result=screenplay.report(src,editable,frames,timed,warnings,seconds,vals[0]['fps'])
+                result.update(source_hash=h['source_hash'],beat_evidence=editorial.evaluate(adapter,*vals,h),
+                              reusable_lessons=feedback.relevant(ep,adapter['tags'],{b['evidence']['target']['kind'] for b in adapter['beats']}))
+                screenplay.save(ep,src,result)
+            elif ed:
                 h=plan(ep)
                 match=feedback.relevant(ep,ed['tags'],{b['evidence']['target']['kind'] for b in ed['beats']})
                 result={k:ed[k] for k in ('title','goal','stakes','question','ending_image','tags')}
@@ -118,8 +149,14 @@ def main(argv=None):
             print(json.dumps(result,ensure_ascii=False,indent=2));return 0
         p=compiled(ep);vals=load(ep); project,cast,worlds,treatment=vals
         ed=editorial.optional(ep)
+        script=screenplay.optional(ep)
+        evidence_report=None
+        if script:
+            document,ed,frames,timed,warnings,seconds=screenplay.bind(script,*vals,speech.optional(ep))
+            evidence_report=screenplay.report(script,document,frames,timed,warnings,seconds,project['fps'])
+            evidence_report['source_hash']=p['source_hash']
         if args.command=='storyboard':
-            if not ed:raise ValueError('storyboard needs editorial.json; use stills for episodes without an editorial track')
+            if not ed:raise ValueError('storyboard needs editorial.json or screenplay.json; use stills for unplanned episodes')
             doc=editorial.storyboard(ep,ed,*vals,p,native=args.native,speech_track=speech.prepare(ep,*vals))
             print(f"Storyboard: {len(doc['evidence'])} checked evidence frames in build/storyboard.")
         elif args.command=='learn':
@@ -136,12 +173,13 @@ def main(argv=None):
             pw,pr=pov.audit(*vals)
             dw,dr=director.audit(*vals)
             w+=sw+zw+pw+dw
+            if evidence_report:w+=evidence_report['warnings']
             if ed:
                 for e in editorial.evaluate(ed,*vals,p):
                     w += [dict(shot=e['shot'],code=q,message=f"{e['beat']}: {e['must_read']}") for q in e['issues']]
             a=ep/'build'/'approval.json'
             report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'],
-                                inventory(worlds),sr,zr,pr,dr)
+                                inventory(worlds),sr,zr,pr,dr,evidence_report)
             print(json.dumps(report,ensure_ascii=False,indent=2))
         elif args.command=='stills':
             r=Renderer(project,cast,worlds,speech.prepare(ep,*vals));folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)

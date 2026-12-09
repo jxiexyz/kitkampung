@@ -45,7 +45,11 @@ def _aim(shot,world,cast,t,elapsed,c):
     # oscillation without using a screen crop or stateless random aim drift.
     timings=[max(0.,t-.070),max(0.,t-.035),max(0.,t),min(shot['duration'],t+.035),min(shot['duration'],t+.070)]
     key='head' if mark=='head' else 'chest'
-    xy=[_person(world,cast,actor,f,c)[key] for f in timings]
+    from . import ghost
+    design=cast[actor['id']]
+    if ghost.is_ghost(design):
+        xy=[ghost.anchors(world,design,actor,f,elapsed+f-t)[key] for f in timings]
+    else:xy=[_person(world,cast,actor,f,c)[key] for f in timings]
     weight=(.10,.22,.36,.22,.10)
     return tuple(sum(q[j]*v for q,v in zip(xy,weight)) for j in range(3))
 
@@ -80,8 +84,8 @@ def verify(shot,world,cast,fps,elapsed):
     if target['kind']=='actor':
         person=_actor(shot,target)
         if not person:raise ValueError(f"{label}: target actor {target['id']} is not staged in this shot")
-        if cast[person['id']].get('rig')!='illustrated':
-            raise ValueError(f'{label}: anatomical head/chest tracking needs an illustrated actor')
+        if cast[person['id']].get('rig') not in ('illustrated','apparition'):
+            raise ValueError(f'{label}: anatomical head/chest tracking needs an illustrated actor or apparition')
     else:
         ob=world.objects.get(target['id'])
         if not ob:raise ValueError(f"{label}: unknown prop target {target['id']}")
@@ -113,7 +117,9 @@ def _solid_between(world,c,aim):
 def _focus_points(shot,world,cast,z,c,t,elapsed,aim):
     target=z['target']
     if target['kind']=='actor':
-        a=_actor(shot,target); info=_person(world,cast,a,t,c)
+        from . import ghost
+        a=_actor(shot,target); design=cast[a['id']]
+        info=ghost.anchors(world,design,a,t,elapsed) if ghost.is_ghost(design) else _person(world,cast,a,t,c)
         p=info['head'] if target.get('anchor','head')=='head' else info['chest']
         x,y,zz=p; h=cast[a['id']]['height']
         horizontal=.111*h if target.get('anchor','head')=='head' else .185*h
