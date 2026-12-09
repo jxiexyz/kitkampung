@@ -7,10 +7,11 @@ import shutil
 import subprocess
 import sys
 from .model import episode,load,plan,compiled,write,private_file
-from .review import issues,write_report
+from .review import issues,write_report,zoom_audits
 from .render import Renderer,render_video,binaries,run
 from .style import ROOT,json_read
-from . import editorial,feedback
+from . import editorial,feedback,speech,pov,director
+from .dressing import inventory
 
 def init(ep):
     ep.mkdir(parents=True,exist_ok=False)
@@ -21,10 +22,14 @@ def init(ep):
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
         if cmd=='render':b.add_argument('--proxy',action='store_true',help="Fast 450×800 review, never marketed as native master")
         if cmd in ('stills','storyboard'):b.add_argument('--native',action='store_true')
+        if cmd=='npc':
+            b.add_argument('--blueprint',default='npc.json')
+            b.add_argument('--palette')
+            b.add_argument('--apply',action='store_true',help='Append new IDs to this episode cast, never replacing records')
         if cmd=='design':
             b.add_argument('--character',required=True)
             b.add_argument('--palette')
@@ -74,6 +79,10 @@ def main(argv=None):
             else:
                 from examples.demo import demo
             demo(ep);print(ep);return 0
+        if args.command=='npc':
+            from .npc import create
+            print(create(ep,args.blueprint,args.palette,apply=args.apply))
+            return 0
         if args.command=='design':
             from .model import validate,ids
             from .composition import check_overlays
@@ -111,7 +120,7 @@ def main(argv=None):
         ed=editorial.optional(ep)
         if args.command=='storyboard':
             if not ed:raise ValueError('storyboard needs editorial.json; use stills for episodes without an editorial track')
-            doc=editorial.storyboard(ep,ed,*vals,p,native=args.native)
+            doc=editorial.storyboard(ep,ed,*vals,p,native=args.native,speech_track=speech.prepare(ep,*vals))
             print(f"Storyboard: {len(doc['evidence'])} checked evidence frames in build/storyboard.")
         elif args.command=='learn':
             if args.resolve:
@@ -121,14 +130,21 @@ def main(argv=None):
             print(json.dumps(note,ensure_ascii=False,indent=2))
         elif args.command=='review':
             w=issues(*vals)
+            track=speech.prepare(ep,*vals)
+            sw,sr=track.checks(*vals)
+            zw,zr=zoom_audits(*vals)
+            pw,pr=pov.audit(*vals)
+            dw,dr=director.audit(*vals)
+            w+=sw+zw+pw+dw
             if ed:
                 for e in editorial.evaluate(ed,*vals,p):
                     w += [dict(shot=e['shot'],code=q,message=f"{e['beat']}: {e['must_read']}") for q in e['issues']]
             a=ep/'build'/'approval.json'
-            report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'])
+            report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'],
+                                inventory(worlds),sr,zr,pr,dr)
             print(json.dumps(report,ensure_ascii=False,indent=2))
         elif args.command=='stills':
-            r=Renderer(project,cast,worlds);folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
+            r=Renderer(project,cast,worlds,speech.prepare(ep,*vals));folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
             for info,s in zip(p['timeline'],treatment['shots']):
                 for i,u in enumerate((.18,.55,.82)):
                     t=s['duration']*u

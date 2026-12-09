@@ -51,7 +51,8 @@ def canopy_cluster(d,p,xx,yy,ss,base,var,shadow,t):
     for i in range(4):
         ph=var*1.47+i*1.79;u=math.cos(ph)*ss*.54;v=math.sin(ph)*ss*.32
         radius=ss*(.15+.034*(i%3))
-        sub=tint(base,p['bamboo_lit'],(.14+.07*i) if not p['night'] else .11+.044*i)
+        mottle=p.get('leaf_mottle',1.)
+        sub=tint(base,p['bamboo_lit'],((.14+.07*i) if not p['night'] else .11+.044*i)*mottle)
         ox,oy=xx+u,yy+v
         d.polygon([(ox+a*radius,oy+b*radius*.65) for a,b in leaf_points(i+var*5+8)],fill=sub)
     if shadow:
@@ -65,7 +66,7 @@ def mist(img,c,p,world):
     w,h=img.size
     a=np.asarray(img,np.float32)
     y=np.arange(h,dtype=np.float32)[:,None]
-    g=np.exp(-((y-(c.horizon+.049*h))/(.075*h))**2)*strength*(.082 if p['night'] else .095)
+    g=np.exp(-((y-(c.horizon+.049*h))/(.075*h))**2)*strength*p.get('mist_strength',.082 if p['night'] else .095)
     haze=np.array(p['haze'],np.float32)[None,None,:]
     return Image.fromarray(np.clip(a*(1-g[:,:,None])+haze*g[:,:,None],0,255).astype('uint8'))
 

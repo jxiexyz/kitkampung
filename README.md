@@ -58,4 +58,28 @@ Master `final/episode.mp4` H.264/yuv420p, piksel persegi, **1080×1920** tanpa u
 | `kampung/` | Proyeksi kamera, authoring/validasi, animator aktor/alam, renderer, takarir dan ekspor |
 | `examples/`, `tests/` | Demo orisinal yang dibuat dari definisi data dan regresi |
 
-Fitur dalam runtime: kamera eye/look/lens ber-keyframe, layering jarak, lokasi yang disusun dari path/petak/tanaman/rumah/properti, manusia depan/belakang/profil, kedip dan gestur, arus angin pada daun, grade/caption yang konsisten, SRT bersih, musik/efek/VO eksternal yang diimpor jika tersedia. **Tidak ada TTS, lip sync, pelacak video, aset referensi, jaringan otomatis, ataupun generator penuh 3D.** Kurva siklus langkah ilustratif; kontak dan penyebutan visual tetap perlu ditonton. Lihat [authoring](docs/authoring.md) dan [review](docs/review.md).
+Fitur dalam runtime: kamera eye/look/lens ber-keyframe, layering jarak, lokasi yang disusun dari path/petak/tanaman/rumah/properti, manusia depan/belakang/profil, kedip dan gestur, arus angin pada daun, grade/caption yang konsisten, SRT bersih, musik/efek/VO eksternal yang diimpor jika tersedia. **Tidak ada TTS, penyelarasan fonem otomatis, pelacak video, aset referensi, jaringan otomatis, ataupun generator penuh 3D.** Kurva siklus langkah ilustratif; kontak dan penyebutan visual tetap perlu ditonton. Lihat [authoring](docs/authoring.md) dan [review](docs/review.md).
+
+### Isi latar sesuai konteks (opsional)
+
+Ruang, teras dan hutan bisa memakai lapisan ringan `dressing` pada `worlds.json`: pilih pemakaian ruang atau habitat, lalu 2–4 detail berpijak tanpa memenuhi jalan. Kit memeriksa pintu, undakan dan jalur serta menyimpan alasan/posisi pada review. [Panduan dressing konteks](docs/dressing-konteks.md) berisi pilihan, contoh CLI dan batasannya. Episode tanpa dressing tetap merender seperti sebelumnya.
+
+### Rumah bilik (opsional)
+
+Pakai bangunan `bilik_house` untuk dinding anyaman bambu opak, rangka kayu, undakan dan teras dengan tumpuan yang sama untuk tokoh. Bukaan pintu/jendela dibuat eksplisit. Untuk malam, pelita dalam bisa memberi sedikit warna hangat pada anyaman, tanpa membuat dinding tembus. Lihat [panduan dan contoh rumah bilik](docs/rumah-bilik.md).
+
+### Finishing jernih di semua palet
+
+Kit tidak menambahkan grain digital. Gradasi, pencahayaan, garis anyaman, dan tepi karakter tetap berasal dari render asli, bukan filter sharpen. Lihat [panduan finishing](docs/finishing-jernih.md).
+
+### Dialog ilustrasi dan pembuatan NPC (opsional)
+
+Olah viseme berdasarkan rekaman lokal milik pembuat; VO tetap dari luar, sedangkan jeda rekaman dapat menutup mulut pembicara. Buat tokoh asli dengan blueprint episode-lokal, lalu cek skala dan empat arah dari renderer yang sama. [Panduan dialog dan NPC](docs/dialog-dan-npc.md) berisi schema nyata, sampel tanpa audio, dan alur CLI.
+
+### Kamera: zoom optik panjang (opsional)
+
+Perbesar lensa dari wide ke dekat dalam satu pengambilan stabil, dengan target aktor atau benda yang jelas. [Panduan zoom](docs/zoom-optik.md) memuat contoh, pengukuran dan perbedaan optik vs dolly.
+
+### POV dan penyutradaraan kamera
+
+Tulis bidikan mata tokoh dengan tangan dan benda portabel, atau tentukan tujuan, sudut dan gerak kamera yang benar-benar dirender. [Cinematic Direction & POV guide](docs/cinematic-direction.md) memuat contoh ponsel, senter, dan cara menguji kontinuitas.

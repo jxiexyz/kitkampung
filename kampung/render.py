@@ -3,37 +3,43 @@ import math
 from pathlib import Path
 import shutil
 import subprocess
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageChops
 from .actor import paint_actor,state
 from .poses import active,SEAT,BED
-from .camera import Camera
+from .zoom import view as shot_view
 from .motion import clamp
 from .style import grade,sky,palette,ROOT,json_read
-from . import rimba_look
+from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art
 from .world import World
 from .captions import paint,srt
 
 class Renderer:
-    def __init__(self,project,cast,worlds):
-        self.project=project;self.cast=cast
+    def __init__(self,project,cast,worlds,speech_track=None):
+        self.project=project;self.cast=cast;self.speech=speech_track
         self.worlds={k:World(w) for k,w in worlds.items()}
         names=set(json_read(ROOT/'configs'/'palettes.json'))
         self.palettes={name:palette(name) for name in names}
     def frame(self,shot,t,elapsed, size=None, subtitles=True):
         w,h=size or (self.project['width'],self.project['height'])
         p=self.palettes[shot.get('palette',self.project['palette'])]
-        c=Camera.at(w,h,shot['camera'],t)
         world=self.worlds[shot['world']]
+        c=shot_view(w,h,shot,t,world,self.cast,elapsed)
         wind=shot.get('wind',world.data.get('wind',0.))
+        observer=shot.get('pov',{}).get('observer')
+        holds=pov.hands(shot,c,t,world)
+        flash=pov.lights(holds,world) if holds else ()
         if shot['type']=='black':
             img=Image.new('RGB',(w,h),'#141018')
         else:
             custom=rimba_look.enabled(p)
             img=rimba_look.sky_plate(c,p,world.data) if custom else sky(w,h,p,c.horizon,c.basis[0])
             d=world.landscape(img,c,p,elapsed,wind)
+            bilik_decks=[a for a in world.decks if a.source['kind']==bilik.KIND]
+            def bilik_host(x,z):
+                return next((a for a in bilik_decks if bilik.enclosed(a,x,z)),None)
             if custom:
                 img=rimba_look.mist(img,c,p,world.data);d=ImageDraw.Draw(img)
-                rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical'])
+                rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical' and not bilik_host(*o['at'])])
                 for a in shot['actors']:
                     at,*_=state(a,t)
                     rimba_look.cast_shadow(d,c,p,world,at,self.cast[a['id']]['height'])
@@ -43,6 +49,27 @@ class Renderer:
                 a,b=inside.inverse(x,z)
                 return abs(a)<inside.hw and abs(b)<inside.hd
             objects=[]
+            mask_cache={}
+            depth_offset={}
+            def glazing(host):
+                key=host.source['id']
+                if key not in mask_cache:
+                    chosen=[poly for poly in bilik.glazing(host,c) if len(poly)>=3 and
+                            max(x for x,_ in poly)>0 and min(x for x,_ in poly)<w and
+                            max(y for _,y in poly)>0 and min(y for _,y in poly)<h]
+                    if chosen:
+                        mask=Image.new('L',img.size);md=ImageDraw.Draw(mask)
+                        for poly in chosen:md.polygon(poly,fill=255)
+                    else:mask=None
+                    mask_cache[key]=mask
+                return mask_cache[key]
+            def window_depth(host,depth):
+                # The deepest stage is painted first. Interior content for an exterior view
+                # is inserted immediately after that host, clipped to its true apertures.
+                key=host.source['id']
+                if key not in depth_offset:
+                    depth_offset[key]=c.depth((host.x,0,host.z))-.009
+                return depth_offset[key]+.004*(.5+math.atan(depth)/math.pi)
             for ob in world.objects.values():
                 x,z=ob['at']
                 depth=c.depth((x,0,z))
@@ -52,8 +79,27 @@ class Renderer:
                     elif not placed_inside(x,z):
                         # Exterior stage is composited behind the sealed cabin walls.
                         depth+=2000.
-                objects.append((depth,0,ob))
+                host=bilik_host(x,z) if ob['kind'] not in (bilik.KIND,'tree','bamboo','house','stilt_house') else None
+                if host and host!=inside:
+                    mask=glazing(host)
+                    if mask is not None:objects.append((window_depth(host,depth),3,(ob,mask)))
+                else:objects.append((depth,0,ob))
+            for prop in world.dressing:
+                mode=dressing.visibility(prop,c,inside)
+                if mode and dressing.on_frame(prop,c):
+                    depth=c.depth(prop.position)
+                    if mode=='apertures':
+                        mask=glazing(prop.building)
+                        if mask is not None:objects.append((window_depth(prop.building,depth),4,(prop,mask)))
+                        continue
+                    if mode=='door' and not inside:
+                        host=prop.building
+                        # Paint visible inner details only within the host's real front door.
+                        depth=min(depth,c.depth(host.point(0,host.floor,-host.hd)),
+                                  c.depth((host.x,host.floor,host.z)))-.002
+                    objects.append((depth,2,(prop,mode)))
             for actor in shot['actors']:
+                if actor['id']==observer:continue
                 (x,z),*_ = state(actor,t)
                 depth=c.depth((x,0,z))
                 if inside and not placed_inside(x,z):depth+=2000.
@@ -62,14 +108,44 @@ class Renderer:
                     ox,oz=world.objects[event['target']]['at']
                     # Keep the occupant over the furniture; the backrest is a separate drawn plane.
                     depth=min(depth,c.depth((ox,0,oz))-.001)
-                objects.append((depth,1,actor))
+                host=bilik_host(x,z)
+                if host and host!=inside:
+                    mask=glazing(host)
+                    if mask is not None:objects.append((window_depth(host,depth),5,(actor,mask)))
+                else:objects.append((depth,1,actor))
+            def mouth(actor):
+                return self.speech.sample(shot['id'],actor['id'],t) if self.speech else None
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
-                if kind:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img)
+                if kind==1:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img,mouth=mouth(v))
+                elif kind==2:
+                    room_prop,mode=v
+                    if mode=='plain':dressing_art.paint(d,c,p,room_prop)
+                    else:
+                        poly=dressing.doorway_mask_points(room_prop,c)
+                        if len(poly)>=3 and max(x for x,_ in poly)>0 and min(x for x,_ in poly)<w:
+                            scratch=Image.new('RGBA',img.size)
+                            dressing_art.paint(ImageDraw.Draw(scratch),c,p,room_prop)
+                            mask=Image.new('L',img.size);ImageDraw.Draw(mask).polygon(poly,fill=255)
+                            img.paste(scratch,(0,0),ImageChops.multiply(mask,scratch.getchannel('A')))
+                elif kind in (3,4,5):
+                    obj,mask=v
+                    layer=img.copy();ld=ImageDraw.Draw(layer)
+                    if kind==3:
+                        if custom and obj['kind']=='practical':
+                            rimba_look.lamp_halo(layer,c,p,obj,world.path_support(obj['at']))
+                        world.paint_object(ld,c,p,obj,elapsed,wind)
+                    elif kind==4:dressing_art.paint(ld,c,p,obj)
+                    else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj))
+                    img.paste(layer,(0,0),mask)
+                elif v['kind']==bilik.KIND:
+                    host=next(a for a in bilik_decks if a.source['id']==v['id'])
+                    bilik_art.paint(img,d,c,p,host,world.objects.values(),flashlight=flash)
                 else:
                     if custom and v['kind']=='practical':
                         ox,oz=v['at']
                         rimba_look.lamp_halo(img,c,p,v,world.path_support((ox,oz)))
                     world.paint_object(d,c,p,v,elapsed,wind)
+            if holds:pov_art.paint(img,holds,p,self.cast[observer])
             img=grade(img,p)
         edge=min(.58,shot['duration']*.25)
         cut=shot.get('cut')
@@ -89,7 +165,8 @@ def run(cmd,cwd=None):
 
 def render_video(ep,plan,project,cast,worlds,treat,proxy=False):
     binaries('ffmpeg','ffprobe')
-    r=Renderer(project,cast,worlds); out=ep/'final';out.mkdir(exist_ok=True)
+    from .speech import prepare
+    r=Renderer(project,cast,worlds,prepare(ep,project,cast,worlds,treat)); out=ep/'final';out.mkdir(exist_ok=True)
     fps=plan['fps']; w,h=(450,800) if proxy else (1080,1920)
     partial=out/('preview.video.mp4' if proxy else 'episode.video.mp4')
     target=out/('preview.mp4' if proxy else 'episode.mp4')

@@ -12,6 +12,7 @@ class Camera:
     lens: float
     anchor: float
     near: float=.19
+    center_x: float=.5
 
     @classmethod
     def at(cls,w,h,keys,t):
@@ -39,7 +40,7 @@ class Camera:
     def from_camera(self,p):
         x,y,z=p
         f=self.height*self.lens/z
-        return self.width*.5+x*f,self.horizon-y*f
+        return self.width*self.center_x+x*f,self.horizon-y*f
 
     def point(self,p):
         q=self.coordinates(p)

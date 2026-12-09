@@ -1,9 +1,9 @@
-"""Procedural sunset plate and restrained printed texture, not a black matte."""
+"""Procedural skies and clean tonal grading. No synthetic raster grain."""
 from functools import lru_cache
 from pathlib import Path
 import json
 import numpy as np
-from PIL import Image,ImageColor,ImageDraw
+from PIL import Image,ImageColor
 
 ROOT=Path(__file__).resolve().parents[1]
 def json_read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
@@ -14,14 +14,9 @@ def palette(name):
     return {k:colour(v) if isinstance(v,str) and v.startswith('#') else v for k,v in raw.items()}
 
 @lru_cache(maxsize=6)
-def mask(w,h):
-    rng=np.random.default_rng(781966)
-    hi=rng.normal(0,1,(h,w)).astype(np.float32)
-    sm=rng.normal(0,38,(max(2,h//11),max(2,w//11)))+128
-    lo=np.asarray(Image.fromarray(np.clip(sm,0,255).astype('uint8')).resize((w,h),Image.Resampling.BILINEAR),np.float32)
+def vignette_mask(w,h):
     y,x=np.ogrid[-1:1:h*1j,-1:1:w*1j]
-    dark=np.clip(((x*.70)**2+((y-.025)*.88)**2-.15),0,1.2).astype(np.float32)
-    return hi*.13+(lo-128)*.013,dark
+    return np.clip(((x*.70)**2+((y-.025)*.88)**2-.15),0,1.2).astype(np.float32)
 
 def sky(w,h,p,horizon,turn):
     v=np.linspace(0,1,h,dtype=np.float32)
@@ -35,7 +30,6 @@ def sky(w,h,p,horizon,turn):
 
 def grade(frame,p):
     w,h=frame.size
-    grain,dark=mask(w,h); atten=1-dark*p['vignette']
-    a=np.asarray(frame,np.float32)
-    a=a*atten[:,:,None]+grain[:,:,None]*p['grain']*125
+    atten=1-vignette_mask(w,h)*p['vignette']
+    a=np.asarray(frame,np.float32)*atten[:,:,None]
     return Image.fromarray(np.clip(a,0,255).astype(np.uint8))

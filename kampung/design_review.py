@@ -46,11 +46,11 @@ def render_cell(actor,row,palette,size=(270,480)):
     r=Renderer(cfg,{actor['id']:actor},{W['id']:W})
     return r.frame(s,t,t,size)
 
-def build(ep,actor,palette,compare=False):
-    out=ep/'build'/'design';out.mkdir(parents=True,exist_ok=True)
+def build(ep,actor,palette,compare=False,folder=None):
+    out=folder or ep/'build'/'design';out.mkdir(parents=True,exist_ok=True)
     codes=[actor]
     if compare:codes=[dict(actor,rig='legacy',pattern='plain' if actor.get('pattern')=='weave' else actor.get('pattern','plain'),
-                           hair='long' if actor.get('hair')=='scarf' else actor.get('hair','crop')),actor]
+                           hair={'scarf':'long','short_part':'crop','short_wave':'crop'}.get(actor.get('hair'),actor.get('hair','crop'))),actor]
     w=1257;rh=450;n=len(codes)*2
     sheet=Image.new('RGB',(w,118+n*rh),'#201c25');pen=ImageDraw.Draw(sheet)
     # Built-in font keeps the default design command independent of system fonts.

@@ -13,6 +13,8 @@ from .composition import check_objects,check_overlays
 from .stilt_stage import checks as check_stilt
 from .facing import check_actor as check_facing
 from .world import World
+from .dressing import check_shot as check_dressing
+from .bilik import check_shot as check_bilik
 
 FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
 def write(path, value):
@@ -43,9 +45,10 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
-    ed=ep/'editorial.json'
-    if ed.exists() or ed.is_symlink():
-        h.update(b"editorial.json\0"+private_file(ep,'editorial.json').read_bytes()+b"\0")
+    for name in ('editorial.json','dialogue.json'):
+        opt=ep/name
+        if opt.exists() or opt.is_symlink():
+            h.update(name.encode()+b"\0"+private_file(ep,name).read_bytes()+b"\0")
     for cue in json_read(ep/"treatment.json").get('audio',[]):
         p=private_file(ep,cue["file"])
         h.update(cue['file'].encode()+b"\0")
@@ -74,17 +77,23 @@ def load(ep):
     project,cast,worlds,treat=vals
     check_overlays(cast)
     cast=ids(cast,'cast'); worlds=ids(worlds,'worlds')
+    facing_worlds={}
+    bilik_worlds=set()
     for w in worlds.values():
         furniture(w)
         check_objects(w.get('objects',[]))
         check_stilt(w.get('objects',[]))
+        from .pov import portable
+        portable(w)
         ids([i for group in ('fields','ground','paths','objects') for i in w.get(group,[])],w['id'])
         for f in w.get('fields',[]):
             (a,b),(c,d)=f['bounds'];sx,sz=f.get('spacing',[.42,.58])
             if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
                 raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
+        if any(o['kind']=='bilik_house' for o in w.get('objects',[])):bilik_worlds.add(w['id'])
+        if w.get('dressing') or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
     ids(treat['shots'],'shots')
-    facing_worlds={}
+    zoom_elapsed=0.
     for s in treat['shots']:
         d=s['duration']; w=s['world']
         if w not in worlds:raise ValueError(f"{s['id']}: missing world {w}")
@@ -112,6 +121,18 @@ def load(ep):
                 i['act']=='turn' or {'glance','turn_to','turn_seconds'}.intersection(i) for i in a['acting']):
                 if w not in facing_worlds:facing_worlds[w]=World(location)
                 check_facing(s,a,cast[a['id']],facing_worlds[w])
+        if location.get('dressing'):check_dressing(facing_worlds[w],s,cast)
+        if w in bilik_worlds:check_bilik(facing_worlds[w],s,cast)
+        if 'zoom' in s:
+            from .zoom import verify
+            if w not in facing_worlds:facing_worlds[w]=World(location)
+            verify(s,facing_worlds[w],cast,project['fps'],zoom_elapsed)
+        if 'pov' in s or 'direction' in s:
+            from . import pov,director
+            if w not in facing_worlds:facing_worlds[w]=World(location)
+            pov.verify(s,facing_worlds[w],cast,project['fps'])
+            director.verify(s,facing_worlds[w],cast,project['fps'],zoom_elapsed)
+        zoom_elapsed+=round(d*project['fps'])/project['fps']
         prev=0.
         for cap in s.get('captions',[]):
             start,end=cap['start'],cap['end']
@@ -133,6 +154,8 @@ def load(ep):
     from .editorial import optional,check
     ed=optional(ep)
     if ed:check(ep,ed,cast,worlds,treat)
+    from .speech import optional as dialogue,verify
+    verify(dialogue(ep),project,cast,treat)
     return project,cast,worlds,treat
 
 def plan(ep):

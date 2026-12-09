@@ -19,10 +19,10 @@ def state(actor,t):
     phase=distance(actor['path'],t)/stride
     return at, a['face'],a['act'],t-a['t'],phase,amp
 
-def paint_actor(d,c,p,world,design,actor,t,image=None):
+def paint_actor(d,c,p,world,design,actor,t,image=None,mouth=None):
     if design.get('rig')=='illustrated' and image is not None:
         from .character_art import draw
-        draw(image,c,p,world,design,actor,t)
+        draw(image,c,p,world,design,actor,t,mouth=mouth)
         return
     at,view,act,rel,phase,amp=state(actor,t)
     if act in MOTIONS or terrain_motion.want(actor,t):

@@ -141,10 +141,13 @@ def garment_pattern(tile,pattern,quad,paint,edge,scale):
         for x in (.28,.45,.62,.74):
             tile.line([q(x,.38),q(x,.85)],shade(paint,edge,.12),max(.45,.0037*scale))
 
+def head_scale(scale,design):
+    return scale*(1.073 if design.get('portrait_age')=='teen' else 1.)
+
 def face_prep(head,chest,scale,view,design):
     u=normalized(delta(head,chest));v=perp(u)
     mode=design.get('face_shape','oval')
-    k={'oval':1.,'round':1.10,'tapered':.95}[mode]
+    k={'oval':1.,'round':1.10,'tapered':.95,'square':1.04}[mode]
     s={'left':-1.,'right':1.}.get(view,0.)
     def hf(x,y,mirror=False):
         return add(add(head,v,x*scale*(s if mirror and s else 1.)),u,y*scale)
@@ -172,11 +175,58 @@ def back_hair(tile,design,hf,head,axis,side,ht,trim,ink,sw):
         tile.shape([hf(x,y) for x,y in wrap],ht,ink,sw,2)
         tile.line([hf(.064,.042),hf(.081,-.025),hf(.057,-.089),hf(.022,-.109)],trim,sw*.64)
 
-def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw):
+def short_hair(tile,hf,style,side,rear,hair,accent,ink,sw):
+    # Separate silhouettes at the nape, sideburn and temples. Style is a drawing
+    # choice, never an inferred attribute of a person's gender.
+    if rear:
+        if style=='short_part':
+            outline=[(-.078,.024),(-.073,.065),(-.047,.093),(-.009,.109),(.039,.1),
+                     (.070,.075),(.084,.043),(.076,.009),(.062,-.012),(.045,-.039),
+                     (.012,-.046),(-.049,-.039),(-.061,-.016)]
+            sweep=[(-.052,.069),(-.030,.079),(-.006,.085),(.025,.084)]
+        else:
+            outline=[(-.086,.019),(-.081,.058),(-.066,.089),(-.04,.101),(-.018,.115),
+                     (.013,.111),(.035,.116),(.059,.093),(.079,.074),(.087,.032),
+                     (.074,-.011),(.048,-.040),(-.031,-.041),(-.059,-.024)]
+            sweep=[(-.064,.06),(-.048,.073),(-.028,.068),(-.009,.085),(.016,.091)]
+        tile.shape([hf(x,y) for x,y in outline],hair,ink,sw*.75,2)
+        tile.line([hf(x,y) for x,y in sweep],shade(hair,accent,.18),sw*.75)
+        return
+    if side:
+        if style=='short_part':
+            outline=[(-.081,-.010),(-.084,.038),(-.063,.080),(-.024,.106),(.018,.109),
+                     (.061,.091),(.083,.061),(.075,.035),(.049,.041),(.024,.055),
+                     (-.013,.042),(-.031,.009),(-.046,.002),(-.052,.022),(-.057,-.010)]
+            sweep=[(.066,.074),(.037,.087),(.009,.086),(-.022,.070),(-.050,.052)]
+        else:
+            outline=[(-.082,-.009),(-.086,.039),(-.075,.071),(-.061,.094),(-.039,.095),
+                     (-.019,.112),(.010,.101),(.037,.116),(.056,.100),(.072,.083),
+                     (.083,.055),(.068,.037),(.044,.055),(.019,.041),(-.006,.047),
+                     (-.034,.024),(-.049,.011),(-.058,-.016)]
+            sweep=[(-.067,.057),(-.051,.071),(-.030,.066),(-.009,.080),(.019,.081)]
+        tile.shape([hf(x,y,True) for x,y in outline],hair,ink,sw*.76,2)
+        tile.line([hf(x,y,True) for x,y in sweep],shade(hair,accent,.26),sw*.89)
+        return
+    if style=='short_part':
+        outline=[(-.080,.004),(-.087,.039),(-.077,.073),(-.045,.102),(-.009,.115),(.030,.109),
+                 (.071,.086),(.088,.059),(.086,.029),(.072,.013),(.061,.042),(.038,.071),
+                 (.020,.048),(-.012,.047),(-.052,.027),(-.067,.007)]
+        sweep=[(-.065,.064),(-.039,.084),(-.012,.092),(.032,.091)]
+    else:
+        outline=[(-.082,.009),(-.088,.046),(-.080,.069),(-.065,.093),(-.043,.10),(-.022,.113),
+                 (.002,.103),(.026,.115),(.057,.103),(.074,.087),(.086,.057),(.081,.025),
+                 (.072,.011),(.055,.048),(.026,.047),(.001,.061),(-.025,.049),(-.047,.058),(-.066,.029)]
+        sweep=[(-.065,.069),(-.043,.079),(-.021,.071),(.001,.088),(.028,.084),(.055,.078)]
+    tile.shape([hf(x,y) for x,y in outline],hair,ink,sw*.77,2)
+    tile.line([hf(x,y) for x,y in sweep],shade(hair,accent,.28),sw*.91)
+
+
+def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw,mouth=None):
     view=m.get('head_view',m['view']);rear=view=='rear'
+    scale=head_scale(scale,design)
     u,v,k,s,hf=face_prep(head,chest,scale,view,design)
     cut=design['hair'];soft=shade(skin,ink,.20)
-    facebase=(hair if rear else skin)
+    facebase=hair if rear and cut not in ('short_part','short_wave') else skin
     forehead=.067*k
     if s and not rear:
         # Nose is part of the same continuous contour, with no extra triangle.
@@ -184,22 +234,28 @@ def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw):
            (.063,.019),(.073,.004),(.080,-.007),(.076,-.016),(.061,-.022),
            (.066,-.041),(.051,-.063),(.032,-.086),(.003,-.091),(-.036,-.080),
            (-.064,-.057),(-.075,-.032),(-.077,.010)]
+        if design.get('face_shape')=='square':
+            p[10:16]=[(.068,-.041),(.065,-.061),(.046,-.083),(.019,-.091),(-.029,-.080),(-.062,-.056)]
         tile.shape([hf(x*k,y,True) for x,y in p],facebase,ink,sw,1)
         q=hf(-.044*k,-.024,True)
         tile.oval(q,v,u,.014*scale,.019*scale,shade(skin,soft,.39))
         tile.line([hf(-.049*k,-.026,True),hf(-.043*k,-.035,True)],soft,sw*.55)
     else:
-        jaw={'round':.060,'oval':.052,'tapered':.041}[design.get('face_shape','oval')]*k
+        jaw={'round':.060,'oval':.052,'tapered':.041,'square':.062}[design.get('face_shape','oval')]*k
         p=[(-forehead,.055),(-.047*k,.090),(-.006,.100),(.037*k,.092),(forehead,.062),
            (.077*k,.023),(.074*k,-.020),(jaw,-.070),(.022*k,-.089),(-.012*k,-.091),
            (-jaw,-.072),(-.076*k,-.021),(-.077*k,.019)]
+        if design.get('face_shape')=='square':
+            p[7:11]=[(jaw,-.065),(.032*k,-.087),(-.027*k,-.087),(-jaw,-.066)]
         if not rear and cut!='scarf':
             for ear in (-1.,1.):
                 q=hf(ear*.071*k,-.020)
                 tile.oval(q,v,u,.0115*scale,.017*scale,soft,ink,sw*.46)
         tile.shape([hf(x,y) for x,y in p],facebase,ink,sw,2)
     shaded=shade(hair,accent,.15)
-    if cut=='scarf':
+    if cut in ('short_part','short_wave'):
+        short_hair(tile,hf,cut,s,rear,hair,accent,ink,sw)
+    elif cut=='scarf':
         tile.shape([hf(x,y) for x,y in [(-.084,.054),(-.062,.088),(-.018,.105),
                     (.046,.096),(.077,.066),(.088,.026),(.070,.043),(.038,.055),
                     (-.010,.053),(-.065,.025),(-.087,.013)]],hair,ink,sw*.83,2)
@@ -223,7 +279,11 @@ def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw):
     for x in eye:
         a=hf(x-.014,.011);b=hf(x,.016);z=hf(x+.015,.012)
         lift=.023+(.006 if m['action']=='startle' else 0.)
-        tile.line([hf(x-.013,lift+.004),hf(x,lift+.008),hf(x+.014,lift+.004)],shade(hair,ink,.19),max(.42,sw*.83))
+        if design.get('brow_shape')=='straight':
+            tile.line([hf(x-.014,lift+.004),hf(x-.003,lift+.005),hf(x+.015,lift+.002)],
+                      shade(hair,ink,.21),max(.46,sw*.91))
+        else:
+            tile.line([hf(x-.013,lift+.004),hf(x,lift+.008),hf(x+.014,lift+.004)],shade(hair,ink,.19),max(.42,sw*.83))
         if closed:
             tile.line([a,hf(x,.008),z],shade(hair,ink,.24),max(.45,sw*.92))
         else:
@@ -231,12 +291,19 @@ def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw):
             pupil=hf(x+(s*.004 if s else .0018),.011)
             tile.oval(pupil,v,u,.0047*scale,.0062*scale,shade(hair,ink,.37))
             if scale>180:tile.oval(add(pupil,v,-.0008*scale),v,u,.00145*scale,.00145*scale,(250,237,214))
+    if design.get('portrait_age')=='older' and scale>140:
+        for x in ([s*.045] if s else [-.039,.039]):
+            tile.line([hf(x-.006,-.005),hf(x,-.010),hf(x+.005,-.009)],shade(skin,ink,.29),max(.41,sw*.49))
     if not s:
         tile.line([hf(.003,.000),hf(-.004,-.017),hf(.004,-.021)],soft,sw*.56)
     else:
         tile.line([hf(.062*s,-.018),hf(.054*s,-.024)],soft,sw*.60)
     c=(.031*s)
-    if m['action'] in ('call','startle') and age>.12 and m['action']!='sleep':
+    if mouth is not None:
+        if scale<94 or m['action'] in ('sleep','lie_down','wake'):
+            mouth=(0.,1.,0.,0.)
+        speech_lips(tile,hf,scale,s,mouth,skin,soft,ink,sw)
+    elif m['action'] in ('call','startle') and age>.12 and m['action']!='sleep':
         tile.oval(hf(c,-.044),v,u,.013*scale,.0085*scale,shade(soft,ink,.46))
     else:
         tile.line([hf(c-.013,-.048),hf(c-.002,-.051),hf(c+.013,-.046)],shade(soft,ink,.25),sw*.72)
@@ -245,7 +312,32 @@ def face(tile,design,m,event,age,head,chest,scale,skin,hair,accent,ink,sw):
         cheek=shade(skin,(190,98,78),.12)
         tile.oval(hf(.043*side,-.030),v,u,.012*scale,.006*scale,cheek)
 
-def draw(image,c,p,world,design,actor,t):
+def speech_lips(tile,hf,scale,side,shape,skin,soft,ink,sw):
+    opening,span,pucker,teeth=shape
+    line=shade(soft,ink,.30)
+    center=side*(.034+.004*pucker)
+    width=.022*span*(.82 if side else 1.)
+    # Small, asymmetric jaw articulation is attached to the projected jaw.
+    # All vertices stay within the head art, including a true profile.
+    def q(x,y):return hf(center+x*width,-.047+y)
+    if opening<.055:
+        tile.line([q(-.77,-.001),q(-.10,-.004),q(.71,.001)],line,sw*.71)
+        return
+    hi=.0055+.004*pucker+.002*opening
+    lo=.004+.020*opening
+    tile.shape([q(-1,0),q(-.52,hi*.82),q(-.08,hi),q(.57,hi*.82),
+                q(1.,0),q(.56,-lo*.75),q(.10,-lo),q(-.47,-lo*.82)],
+               shade(skin,ink,.66),line,max(.43,sw*.58),2)
+    if teeth>.12 and scale>=148:
+        k=min(.0075,lo*.43)*teeth
+        tile.shape([q(-.60,hi*.32),q(-.29,hi*.62),q(.39,hi*.53),q(.61,hi*.20),
+                    q(.32,hi*.20-k),q(-.28,hi*.22-k)],shade(skin,(242,222,196),.40),soft,
+                   max(.2,sw*.19),1)
+    if opening>.44 and scale>=132:
+        tile.line([q(-.29,-lo*.52),q(.06,-lo*.65),q(.35,-lo*.47)],shade(skin,(140,77,71),.38),max(.45,sw*.42))
+
+
+def draw(image,c,p,world,design,actor,t,mouth=None):
     m,event,age=joints(world,design,actor,t,c)
     hip=c.point(m['hip']);chest=c.point(m['chest']);head=c.point(m['head'])
     if None in (hip,chest,head):return
@@ -284,7 +376,7 @@ def draw(image,c,p,world,design,actor,t):
         shoe(tile,c,m['feet'][i],m['heel_y'][i],sign,scale*(.043 if side else .036),
              trim,shade(trim,terse,.24),shade(trim,p['ink'],.61),sw*.63)
     head_view=m.get('head_view',view)
-    hu,hv,_,hs,hf=face_prep(head,chest,scale,head_view,design)
+    hu,hv,_,hs,hf=face_prep(head,chest,head_scale(scale,design),head_view,design)
     back_hair(tile,design,hf,head,hu,hs,base,shade(base,terse,.22),shade(base,p['ink'],.57),sw*.77)
     body_frontal=abs(math.cos(math.radians(m['body_angle'])))
     shoulders=max((.071+.033*body_frontal)*build,
@@ -332,7 +424,7 @@ def draw(image,c,p,world,design,actor,t):
                    along(chest,.024,.035),along(chest,0.,-.020),along(chest,-.027,.035)],shade(terse,base,.31),None,0,1)
     tile.line([along(hip,-mid*.55,.046),along(hip,-mid*.38,.069),along(hip,-mid*.34,.085)],shade(terse,base,.21),sw*.63)
     arm(arms[-1],True)
-    face(tile,design,m,event,age,head,chest,scale,skin,base,terse,shade(base,p['ink'],.55),sw)
+    face(tile,design,m,event,age,head,chest,scale,skin,base,terse,shade(base,p['ink'],.55),sw,mouth=mouth)
     if design.get('parts'):
         # Apply data overlays to the same pose, inside the antialiasing pass.
         from .composition import paint_actor_parts

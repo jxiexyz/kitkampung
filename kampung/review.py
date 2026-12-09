@@ -1,6 +1,6 @@
 """Checks structural continuity, composition and text without rating artistic taste."""
 import math
-from .camera import Camera
+from .zoom import view as shot_view,audit as audit_zoom
 from .motion import sample
 from .world import World
 from .captions import measure_lines
@@ -10,6 +10,7 @@ from .poses import active,MOTIONS,pose
 from .composition import anchor
 from .terrain_motion import entries_through_walls
 from .facing import wrap
+from .dressing import concern as dressing_concern
 
 def issues(project,cast,worlds,treat):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
@@ -20,6 +21,8 @@ def issues(project,cast,worlds,treat):
     previous=None; on=0.
     for s in shots:
         dur=s['duration']; world=locations[s['world']]
+        if world.dressing:
+            for code,msg in dressing_concern(world,s,cast,on):add(s,code,msg)
         for cap in s.get('captions',[]):
             widths=measure_lines(cap['text'],1080)
             if len(widths)>2 or len(cap['text'])/(cap['end']-cap['start'])>project['caption_limit_cps']:
@@ -28,7 +31,7 @@ def issues(project,cast,worlds,treat):
         for hc in (o for o in world.objects.values() if o['kind']=='house'):
             x,z=hc['at']; wd,dep,h=hc.get('dimensions',[3.5,2.6,2.45])
             for j in range(12):
-                cx,cy,cz=Camera.at(1080,1920,s['camera'],dur*j/11).eye
+                cx,cy,cz=shot_view(1080,1920,s,dur*j/11,world,cast,on+dur*j/11).eye
                 if abs(cx-x)<wd*.5+.32 and abs(cz-z)<dep*.5+.32 and cy<hc.get('rise',.15)+h+wd*.27:
                     add(s,'CAMERA_INSIDE_HOUSE',f"Camera enters {hc['id']}; edit the keyframes or place the building away from camera.")
                     break
@@ -41,8 +44,9 @@ def issues(project,cast,worlds,treat):
                     if ba!=bb:add(s,'POSE_JUMP',f"{a['id']} changes rest/support across the cut ({ba[0]} → {bb[0]}). Show the transition or document the ellipsis.")
                     if cast[a['id']].get('rig')=='illustrated' and math.dist(p,q)<=.85:
                         from .character_art import joints
-                        h=previous['duration']; to=Camera.at(1080,1920,previous['camera'],h)
-                        after=Camera.at(1080,1920,s['camera'],0.)
+                        h=previous['duration']; prev_on=on-round(h*project['fps'])/project['fps']
+                        to=shot_view(1080,1920,previous,h,world,cast,prev_on+h)
+                        after=shot_view(1080,1920,s,0.,world,cast,on)
                         before_j,_,_=joints(world,cast[a['id']],a,h,to)
                         after_j,_,_=joints(world,cast[a['id']],actors[a['id']],0.,after)
                         change=abs(wrap(after_j['body_yaw']-before_j['body_yaw']))
@@ -60,7 +64,7 @@ def issues(project,cast,worlds,treat):
         if s.get('focus'):
             visible=0; clipped=0
             for u in (.10,.33,.57,.83):
-                t=dur*u;c=Camera.at(1080,1920,s['camera'],t)
+                t=dur*u;c=shot_view(1080,1920,s,t,world,cast,on+t)
                 if s['focus'] in actors:
                     x,z=sample(actors[s['focus']]['path'],t,'at')
                     y=world.path_support((x,z))
@@ -88,15 +92,47 @@ def issues(project,cast,worlds,treat):
         previous=s;on+=round(s['duration']*project['fps'])/project['fps']
     return warns
 
-def write_report(ep,plan,warnings,reviewed=False):
+def zoom_audits(project,cast,worlds,treat):
+    warns=[]; data=[]; locations={}; clock=0.; fps=project['fps']
+    for s in treat['shots']:
+        if 'zoom' in s:
+            key=s['world']
+            if key not in locations:locations[key]=World(worlds[key])
+            left,report=audit_zoom(s,locations[key],cast,project,clock)
+            warns.extend(dict(shot=s['id'],code=code,message=msg) for code,msg in left)
+            data.append(report)
+        clock+=round(s['duration']*fps)/fps
+    return warns,data
+
+def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None):
     report=dict(schema_version=1,source_hash=plan['source_hash'],frames=plan['frames'],
           warnings=warnings,manual_approval=reviewed,limitations="Samples check coordinates/continuity, not semantics, occlusion, lip sync or visual taste.")
+    if dressing:report['dressing']=dressing
+    if zooms:report['zooms']=zooms
+    if povs:report['pov']=povs
+    if directions:report['direction']=directions
+    if dialogue:
+        report['dialogue']=dialogue
+        report['limitations']+=' Dialogue checks do not infer phonemes or certify synchronization.'
     write(ep/'build'/'review.json',report)
     out=["# Catatan review Kampung Senja","",
          "Diperiksa: urutan lokasi pembuka, fokus framing, kontak yang perlu dilihat, jalur, kontinuitas cut, dan tempo caption.",
          "Putar ulang hasil decode. Cek mata/arah tunjuk, benda yang disebut, bentuk ruang, posisi kaki, tepi portrait dan suara impor.",
          "Review otomatis tidak bisa membuktikan siapa atau apa yang terbaca oleh penonton.",""]
     out.extend(f"- {w['shot']} · {w['code']}: {w['message']}" for w in warnings)
+    if dressing:
+        out.extend(['','## Isi latar ringan berdasarkan konteks'])
+        for world,entries in dressing.items():
+            out.append(f"- {world}: "+', '.join(e['item'] for e in entries))
+    if dialogue:
+        out.extend(['','## Dialog dan viseme lokal'])
+        out.extend(f"- {q['shot']} · {q['speaker']} · {q['mode']}" for q in dialogue)
+    if zooms:
+        out.extend(['','## Zoom optik terkunci'])
+        out.extend(f"- {q['shot']} · {q['target']['id']} · {q['ratio']:.2f}×" for q in zooms)
+    if povs or directions:
+        out.extend(['','## Arah pandang dan penyutradaraan'])
+        out.extend(f"- {q['shot']}: {q['intent']}" for q in [*(povs or []),*(directions or [])])
     if not warnings:out.append("- Tidak ada peringatan dari pemeriksaan terukur.")
     (ep/'build'/'review.md').write_text('\n'.join(out)+'\n',encoding='utf-8')
     return report

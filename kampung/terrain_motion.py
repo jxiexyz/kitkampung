@@ -155,6 +155,7 @@ def entries_through_walls(world,actor,duration):
     if actor.get('contact')!='terrain':return []
     out=[]
     for stage in world.decks:
+        if stage.source['kind']=='bilik_house':continue  # exact shell validation runs during plan
         last=stage.inverse(*sample(actor['path'],0,'at'))
         for n in range(1,161):
             here=stage.inverse(*sample(actor['path'],duration*n/160,'at'))

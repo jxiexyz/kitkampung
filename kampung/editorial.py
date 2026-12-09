@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import re
 from .actor import state
-from .camera import Camera
+from .zoom import view as shot_view
 from .composition import anchor,source_points,transform
 from .motion import sample
 from .poses import MOTIONS,active,pose
@@ -133,7 +133,7 @@ def evaluate(data,project,cast,worlds,treat,compiled):
         times=[e['time']+hold*q for q in (0.,.5,1.)] if hold else [e['time']]
         for t in times:
             t=min(t,s['duration']-.000001);target=e['target'];w=ws[s['world']]
-            c=Camera.at(1080,1920,s['camera'],t)
+            c=shot_view(1080,1920,s,t,w,cast,abs_start+t)
             a,pp,act=points_for(s,w,cast,t,abs_start+t,target,c)
             point=c.point(a) if a else None
             bbox=bounds(pp,c)
@@ -155,10 +155,10 @@ def evaluate(data,project,cast,worlds,treat,compiled):
           target=e['target'],samples=rows,issues=sorted(issues)))
     return evidence
 
-def storyboard(ep,data,project,cast,worlds,treat,compiled,native=False):
+def storyboard(ep,data,project,cast,worlds,treat,compiled,native=False,speech_track=None):
     from .model import write
     from .render import Renderer
-    engine=Renderer(project,cast,worlds)
+    engine=Renderer(project,cast,worlds,speech_track)
     folder=ep/'build'/'storyboard'
     folder.mkdir(parents=True,exist_ok=True)
     evidence=evaluate(data,project,cast,worlds,treat,compiled)

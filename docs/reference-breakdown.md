@@ -15,7 +15,7 @@ Lampiran pengguna berbentuk ZIP dengan satu MP4, **720×1280 (9:16), ~34,03 deti
 | 30,97–33,13 | Insert peta tekstur kertas, caption tempat pada label di layar. | Benda/informasi diegetik berfungsi mengarahkan cerita; tidak meniru peta/branding. |
 | 33,13–34,03 | Penutup singkat. | Tidak dipakai di demo. |
 
-**Warna / bahan:** jauh cenderung merah-ungu lembut; tanaman zaitun-kusam, tanah cokelat, orang tidak hitam polos. Tepi dan bagian bawah umumnya lebih redup tetapi langit dan bentuk masih tampak. Kit memakai palet magrib/late dusk, transparansi atmosfer lewat jarak, gradasi, dan grain halus, tanpa matte.
+**Warna / bahan:** jauh cenderung merah-ungu lembut; tanaman zaitun-kusam, tanah cokelat, orang tidak hitam polos. Tepi dan bagian bawah umumnya lebih redup tetapi langit dan bentuk masih tampak. Kit memakai palet magrib/late dusk, transparansi atmosfer lewat jarak, gradasi, dan finishing tanpa grain digital atau matte.
 
 **Caption / audio:** pemeriksaan visual menemukan subtitle putih dengan kata yang berganti penekanan dan label pembicara kecil, meskipun mode tanpa OCR tidak melihatnya otomatis. Analisis audio lokal menemukan pola yang konsisten dengan suara ujaran dan kandidat transien efek; itu bukan bukti sumber suara, jumlah efek, atau TTS. Analisis level pada trek AAC yang didekode mencatat sekitar −13,8 LUFS terintegrasi dan puncak −0,1 dBFS; ini nilai distribusi, bukan instruksi untuk menempelkan level yang sama ke semua produksi. Kit menyediakan caption waktu per kata, SRT bersih, dan mix audio eksternal, bukan peniruan suara. Demo mempunyai ambience dan bunyi lonceng orisinal dan detail visual tersinkron, belum diberi VO.
 

@@ -54,13 +54,16 @@ class Deck:
 
 def checks(objects):
     for o in objects:
-        if o['kind']!='stilt_house':continue
+        if o['kind'] not in ('stilt_house','bilik_house'):continue
         d=Deck.from_obj(o)
         if not (1.9<=d.hw*2<=10.0 and 1.35<=d.hd*2<=9.5 and 1.92<=d.height<=4.2):
             raise ValueError(f"{o['id']}: invalid metric stilt-house width/depth/walls")
         if not (.10<=d.floor/d.steps<=.245 and .234<=d.run/d.steps<=.63 and .79<=d.sw<=d.hw*1.81):
             raise ValueError(f"{o['id']}: stair rise/tread/width incompatible with the platform")
         if d.sw*.5<d.doorway*.73:raise ValueError(f"{o['id']}: stairs must lead to the doorway")
+        if o['kind']=='bilik_house':
+            from .bilik import check_building
+            check_building(d)
 
 def draw(d,c,p,o):
     house=Deck.from_obj(o)

@@ -25,8 +25,10 @@ def faded(base, pal, dist, cap=.62):
 class World:
     def __init__(self, data):
         self.data=data
+        from .pov import portable
+        self.portable=portable(data)
         self.objects={o['id']:o for o in data.get('objects',[])}
-        self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind']=='stilt_house']
+        self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind'] in ('stilt_house','bilik_house')]
         self.fields=[]
         for f in data.get('fields',[]):
             rng=random.Random(f.get('seed',100))
@@ -82,6 +84,8 @@ class World:
                         branches.append((px,py,rng.uniform(.27,.56),rng.uniform(-1.25,1.35),rng.uniform(.26,.43)))
                     leaves[n]=branches
                 self.canopies[o['id']]=(stems,clusters,leaves)
+        from .dressing import compile_world
+        self.dressing=compile_world(self)
 
     def path_support(self,at,continuous=False):
         for stage in self.decks:
