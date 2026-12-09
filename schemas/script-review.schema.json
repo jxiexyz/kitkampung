@@ -444,11 +444,65 @@
       ],
       "additionalProperties": false
     },
+    "living_readthrough": {
+      "type":"object","additionalProperties":false,
+      "required":["status","movement","continuity","holds_checked"],
+      "properties":{
+        "status":{"enum":["pass","revise"]},
+        "movement":{"$ref":"#/$defs/note"},"continuity":{"$ref":"#/$defs/note"},
+        "holds_checked":{"type":"array","maxItems":460,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}}
+      }
+    },
+    "causal_readthrough": {
+      "type": "object", "additionalProperties": false,
+      "required": ["drivers", "topic_bridges"],
+      "properties": {
+        "drivers": {
+          "type": "array", "maxItems": 540,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["beat", "status", "routine", "first", "why_now", "consequence"],
+            "properties": {
+              "beat": {"$ref": "#/$defs/id"},
+              "status": {"enum": ["pass", "revise"]},
+              "routine": {"$ref": "#/$defs/note"},
+              "first": {"$ref": "#/$defs/note"},
+              "why_now": {"$ref": "#/$defs/note"},
+              "consequence": {"$ref": "#/$defs/note"}
+            }
+          }
+        },
+        "topic_bridges": {
+          "type": "array", "maxItems": 460,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["cue", "status", "notes"],
+            "properties": {
+              "cue": {"$ref": "#/$defs/id"},
+              "status": {"enum": ["pass", "revise"]},
+              "notes": {"$ref": "#/$defs/note"}
+            }
+          }
+        }
+      }
+    },
     "readthrough": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
+          "narrator_priority": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "beats_checked": {
+                "type": "array", "minItems": 1, "maxItems": 540, "uniqueItems": true,
+                "items": {"$ref": "#/$defs/id"}
+              },
+              "first": {"$ref": "#/$defs/note"},
+              "adds": {"$ref": "#/$defs/note"}
+            },
+            "required": ["beats_checked", "first", "adds"]
+          },
           "cue": {
             "$ref": "#/$defs/id"
           },

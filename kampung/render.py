@@ -34,6 +34,8 @@ class Renderer:
         leaves,held=self.doors.sample(world,shot,elapsed) if self.doors else (
             {k:(q.initial,0.) for k,q in world.doors.items()}, {})
         if held:door.merge(contacts,held,shot)
+        from . import gesture
+        gesture.merge(contacts,shot,t)
         wind=shot.get('wind',world.data.get('wind',0.))
         observer=shot.get('pov',{}).get('observer')
         holds=pov.hands(shot,c,t,world)

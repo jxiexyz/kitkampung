@@ -133,8 +133,8 @@ def load(ep):
                 continue
             ghost.verify(s,a,cast[a['id']],None,project['fps'])
             actor_checks(s,a,cast[a['id']],location,objects)
-            if cast[a['id']].get('rig')=='illustrated' or 'heading' in a or any(
-                i['act']=='turn' or {'glance','turn_to','turn_seconds'}.intersection(i) for i in a['acting']):
+            if cast[a['id']].get('rig')=='illustrated' or 'heading' in a or 'head_keys' in a or any(
+                i['act']=='turn' or {'glance','turn_to','turn_seconds','travel'}.intersection(i) for i in a['acting']):
                 if w not in facing_worlds:facing_worlds[w]=World(location)
                 check_facing(s,a,cast[a['id']],facing_worlds[w])
         if location.get('setting') or any(o['kind']=='outcrop' for o in objects.values()):
@@ -192,6 +192,8 @@ def load(ep):
     if continuity.get('props'):
         from .hand_continuity import verify as verify_contacts
         verify_contacts(project,cast,worlds,treat)
+    from .gesture import verify as verify_gestures
+    verify_gestures(project,cast,worlds,treat)
     if script:
         if ed:raise ValueError("choose screenplay.json or legacy editorial.json as the sole editorial source")
         compiled_story=screenplay.bind(script,project,cast,worlds,treat,words)

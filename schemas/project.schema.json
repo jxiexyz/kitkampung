@@ -25,6 +25,12 @@
         "rimba_day"
       ]
     },
+    "living_scene": {
+      "const": true
+    },
+    "script_causality": {
+      "const": true
+    },
     "script_gate": {
       "const": "cinematic"
     },

@@ -54,17 +54,20 @@ def rig_state(actor,t,c):
     cur=this[-1] if this else first
     baseline=hint;turn=None;id_walk=None
     old_angle=hint
+    def travel(when,event):
+        a=trajectory(actor,when)
+        return None if a is None else a+(180 if event and event.get('travel')=='back' else 0)
     # Resolve each previous authored body turn in world coordinates. After a completed
     # turn, hold its end heading until a new travel instruction takes over.
     for e in this:
         if e['act']=='walk':
             id_walk=e
-            a=trajectory(actor,e['t'] if e is not cur else t)
+            a=travel(e['t'] if e is not cur else t,e)
             if a is not None:baseline=a
             turn=None
         elif e['act']=='turn':
             if id_walk is not None and turn is None:
-                a=trajectory(actor,e['t'])
+                a=travel(e['t'],id_walk)
                 if a is not None:baseline=a
             old_angle=baseline
             target=e['turn_to'];rot=wrap(target-old_angle)
@@ -74,25 +77,42 @@ def rig_state(actor,t,c):
                        rotation=rot,phase=phase,start=e['t'],walk_history=id_walk is not None)
             baseline=old_angle+rot*ease(phase,'smooth')
         elif id_walk is not None and turn is None:
-            actual=trajectory(actor,e['t'])
+            actual=travel(e['t'],id_walk)
             if actual is not None:baseline=actual
     if cur['act']=='walk':
-        a=trajectory(actor,t)
+        a=travel(t,cur)
         if a is not None:baseline=a
     previous=this[-2] if len(this)>1 else None
     a=previous.get('glance',0.) if previous else 0.
     b=cur.get('glance',0.)
     g=a+(b-a)*ease((t-cur.get('t',0.))/.24,'smooth')
+    if actor.get('head_keys'):
+        # This lane is relative to the torso: feet can keep walking, seated
+        # supports and prop wrists remain independently controlled.
+        g=sample(actor['head_keys'],t,'yaw')
     g=clamp(g,-MAX_GLANCE,MAX_GLANCE)
     return dict(body=wrap(baseline),head=wrap(baseline+g),offset=g,turn=turn,at=at,
-                event=cur,walk_history=id_walk is not None)
+                event=cur,walk_history=id_walk is not None,back=bool(id_walk and id_walk.get('travel')=='back'))
 
 def check_actor(shot,actor,design,world):
-    advanced={'turn','glance','heading','turn_to','turn_seconds'}
+    advanced={'turn','glance','heading','turn_to','turn_seconds','travel'}
     if design.get('rig')!='illustrated':
-        if 'heading'in actor or any(e['act']=='turn' or advanced.intersection(e) for e in actor['acting']):
+        if 'heading'in actor or 'head_keys' in actor or any(e['act']=='turn' or advanced.intersection(e) for e in actor['acting']):
             raise ValueError(f"{shot['id']}/{actor['id']}: heading/turn/glance require the illustrated rig")
         return
+    if actor.get('head_keys'):
+        head=actor['head_keys']
+        label=f"{shot['id']}/{actor['id']}"
+        if (head[0]['t']!=0 or head[-1]['t']>shot['duration']
+            or any(b['t']-a['t']<.12 for a,b in zip(head,head[1:]))
+            or any(e.get('glance',0.) for e in actor['acting'])):
+            raise ValueError(f"{label}: head lane starts at 0, uses ordered eased keys spaced at least .12s, and replaces pose glance")
+        for n,e in enumerate(actor['acting']):
+            end=actor['acting'][n+1]['t'] if n+1<len(actor['acting']) else shot['duration']
+            if e['act'] in ('sleep','lie_down','wake','get_up') and any(
+                abs(sample(head,t,'yaw'))>1e-8 for t in (e['t'],end,*[k['t'] for k in head if e['t']<k['t']<end])
+            ):
+                raise ValueError(f"{label}: bed performance keeps independent head yaw neutral")
     keys=actor['path']
     for a,b,c in zip(keys,keys[1:],keys[2:]):
         uv=(b['at'][0]-a['at'][0],b['at'][1]-a['at'][1])
@@ -104,6 +124,7 @@ def check_actor(shot,actor,design,world):
             raise ValueError(f"{shot['id']}/{actor['id']}: almost reversing direction while walking; author stop, whole-body turn, then new steps")
     for i,e in enumerate(actor['acting']):
         tag=f"{shot['id']}/{actor['id']}/{e['act']}"
+        if 'travel' in e and e['act']!='walk':raise ValueError(f'{tag}: backward travel belongs to the walk pose')
         if e['face']!=actor['acting'][0]['face']:
             raise ValueError(f"{tag}: face is the initial screen hint, not a head switch; use a bounded glance or whole-body turn")
         if e['act']!='turn' and ({'turn_to','turn_seconds'}&e.keys()):

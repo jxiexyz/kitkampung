@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import unicodedata
-from . import screenplay, ghost_stage
+from . import screenplay, ghost_stage, first_experience, causality, living
 
 CONTROL = 'narrative.json'
 REVIEW = 'script-review.json'
@@ -14,7 +14,7 @@ RULES = {
     'coherence': 'Retell the chain of choices, costs and consequences without needing narration to fill a gap.',
     'dialogue': 'Read the clean lines aloud in order. Check distinct registers, hesitation, interruptions and subtext. Rewrite stilted lines.',
     'character': 'What does each character want in this moment? Would that particular person say or do this to this listener?',
-    'vo': 'For each narrator cue, defend what is not already visible or choose behavior, sound, dialogue, or silence instead.',
+    'vo': 'Read with the image and sound: what reaches the audience first? Cut narrated spoilers and afterward recaps, leave room for the real cue and reaction, then defend genuinely new information from each remaining VO line.',
     'emotion': 'Name the scene’s before and after. Leave room to see the person react, not only to hear new information.',
     'tension': 'Check uncertainty, conflict or the deliberate absence of suspense; no generic jumps or empty cliffhangers.',
     'reveal': 'Separate audience, POV and character knowledge. Justify early reveals, withheld facts, reverse cuts and flashback entrances.',
@@ -35,7 +35,7 @@ def exists(ep, name):
 
 
 def enabled(ep, project):
-    return project.get('script_gate')=='cinematic' or exists(ep,CONTROL) or exists(ep,REVIEW)
+    return project.get('script_gate')=='cinematic' or project.get('script_causality',False) or project.get('living_scene',False) or exists(ep,CONTROL) or exists(ep,REVIEW)
 
 
 def read(ep, name, required=True):
@@ -62,7 +62,7 @@ def norm(s):
     return ''.join(ch for ch in unicodedata.normalize('NFKC',s.casefold()) if ch.isalnum())
 
 
-def analyze(ep, src, editorial, data, bound=None):
+def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, living_required=False):
     st=editorial
     issues=[]
     def problem(code, who, why, repair, severity='blocker'):
@@ -122,17 +122,26 @@ def analyze(ep, src, editorial, data, bound=None):
             problem('CHANNEL_MISMATCH',k,f"Screenplay uses {raw['channel']} but direction uses {row['lead']}.",'Choose the channel actually carrying the beat, and align both records.')
         said=performed_by_beat[k]
         picture=set(row.get('picture_facts',()))
-        for f in sorted(picture|set(row.get('hints',()))):
+        sound=set(row.get('sound_facts',()))
+        if sound and (row['lead']!='sound' or raw.get('sound_binding',{}).get('role')!='fx'):
+            problem('SOUND_FACT_SOURCE',k,'A heard fact needs a dedicated sound-led FX cue.',
+                    'Bind the actual sound; record only what it makes certain, not who you guess made it.')
+            sound.clear()
+        for f in sorted(picture|sound|set(row.get('hints',()))):
             if f not in st['facts']:
                 problem('UNKNOWN_EXPOSURE',k,f'Unregistered fact {f}.','Use the fact registry before authoring what can be seen or inferred.')
         for f in sorted(picture):
             if f in st['facts'] and when(f)>order[k]:
                 problem('PICTURE_REVEALS_EARLY',k,f'The picture discloses {f} before the planned reveal.', 'Keep only a suggestive clue, move the reveal with a reason, or change the shot.')
-        for f in sorted(picture&set(row.get('hints',()))):
-            problem('HINT_IS_REVEAL',k,f'{f} is marked as both certain and only hinted.','Separate what is shown from what the audience may infer.')
-        conveyed=picture|{f for c in said for f in c.get('asserts',())}
+        for f in sorted((picture|sound)&set(row.get('hints',()))):
+            problem('HINT_IS_REVEAL',k,f'{f} is marked as both certain and only hinted.','Separate what is shown or heard from what the audience may infer.')
+        for f in sorted(sound):
+            if f in st['facts'] and when(f)>order[k]:
+                problem('SOUND_REVEALS_EARLY',k,f'The sound discloses {f} before the planned reveal.',
+                        'Move the fact and its source together or keep the sound ambiguous.')
+        conveyed=picture|sound|{f for c in said for f in c.get('asserts',())}
         for f in sorted(set(raw.get('reveal',()))-conveyed):
-            problem('REVEAL_HAS_NO_CHANNEL',k,f'{f} has no declared picture or performed line conveying it.','Name what is actually shown or heard at this beat, or postpone disclosure.')
+            problem('REVEAL_HAS_NO_CHANNEL',k,f'{f} has no declared picture or performed line conveying it.','Name what this picture, dedicated FX, or character line actually conveys, or postpone disclosure.')
         if row['lead'] in ('dialogue','offscreen_dialogue','narration'):
             target={'dialogue':'onscreen','offscreen_dialogue':'offscreen','narration':'narrator'}[row['lead']]
             if not any((lines.get(x['id'],{}).get('placement')==target or target=='offscreen' and
@@ -267,15 +276,18 @@ def analyze(ep, src, editorial, data, bound=None):
         raw=st['beats'][k]; rr=beats.get(k,{})
         prior=set(audience)
         audience.update(raw.get('reveal',()))
-        knowledge.append(dict(beat=k,scene=st['where'][k]['id'],picture=rr.get('picture_facts',[]),
+        knowledge.append(dict(beat=k,scene=st['where'][k]['id'],picture=rr.get('picture_facts',[]),sound=rr.get('sound_facts',[]),
               hints=rr.get('hints',[]),released=sorted(audience-prior),audience_after=sorted(audience),
               known={a:sorted(st['knowledge'][k][a]) for a in st['where'][k]['cast']}))
+    experience=first_experience.audit(st,beats,lines,data,bound,problem)
+    causal_proof=causality.audit(st,data,beats,scenes,bound,causal_required,problem)
+    performance=living.audit(st,data,bound,living_required,problem)
     ghost_issues,ghost_proof=ghost_stage.audit(st,data,bound)
     issues.extend(ghost_issues)
     return dict(cut_sound=st.get('cut_sound',[]),apparition_staging=ghost_proof,status='blocked' if any(x['severity']=='blocker' for x in issues) else 'requires_editor_review',
                 basis=digest(ep,(screenplay.SOURCE,CONTROL)),language=data['language'],issues=issues,
                 scene_contract=data['scenes'],beats=data['beats'],knowledge=knowledge,
-                exposure_guards=data.get('guards',[]),narration_audit=details,pacing=pacing,
+                exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,pacing=pacing,
                 lead_counts=dict(Counter(x['lead'] for x in beats.values())),
                 readthrough=readthrough(st,performed,lines,voices),
                 criteria=RULES, scope='Authored declarations and geometric/timing checks. No automated aesthetic, performance, culture, or language verdict.')
@@ -344,15 +356,26 @@ def assess(review, report, st):
     counts=Counter(x['cue'] for x in review['readthrough'])
     if set(counts)!=performed or any(n!=1 for n in counts.values()):
         issue('READTHROUGH_COVERAGE','script-review','Every performed line needs one review and no orphan line may be included.','Read the current dialog and narrator lines aloud and review only those cue IDs.')
+    protected={r['beat'] for r in report['first_experiences'] if r['explicit']}
     for x in review['readthrough']:
+        if protected and x['cue'] in performed and st['cues'][x['cue']]['channel']=='narration':
+            voiced=x.get('narrator_priority')
+            if not voiced or not set(voiced.get('beats_checked',()))<=protected:
+                issue('VO_FIRST_READTHROUGH',x['cue'],'Narrator review has no valid read-through against the protected events.',
+                      'Record the checked source beats, what the viewer encounters first, and what new information survives in this line.')
         if x['status']=='revise':
             issue('READTHROUGH_REVISION',x['cue'],x['notes'],'Rewrite or redirect this line and do another read-through.')
+    causality.assess(review,report['causality'],issue)
+    living.assess(review,report['living'],issue)
     return warnings
 
 
 def report_for(ep, vals=None, script=None, compiled=None):
     from .model import write
     data=read(ep,CONTROL)
+    project=vals[0] if vals else (read(ep,'project.json',False) or {})
+    living_required=project.get('living_scene',False)
+    causal_required=project.get('script_causality',False) or living_required
     src=script if script is not None else screenplay.optional(ep)
     if src is None:
         raise ValueError('cinematic script gate requires screenplay.json')
@@ -362,12 +385,12 @@ def report_for(ep, vals=None, script=None, compiled=None):
             from . import speech
             compiled=screenplay.bind(src,*vals,speech.optional(ep))
         st,_,frames,schedule,bind_warnings,_=compiled
-        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule))
+        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule),causal_required=causal_required,living_required=living_required)
         out['picture_warnings']=bind_warnings
         out['phase']='picture_bound'
     else:
         st=screenplay.inspect_story(src)
-        out=analyze(ep,src,st,data)
+        out=analyze(ep,src,st,data,causal_required=causal_required,living_required=living_required)
         out['phase']='script_draft'
     reviewed=read(ep,REVIEW,False)
     out['review_issues']=assess(reviewed,out,st)
@@ -381,8 +404,16 @@ def report_for(ep, vals=None, script=None, compiled=None):
         write(ep/'build/script-review-template.json',
               dict(schema_version=1,reviewer='',basis=out['basis'],
                    criteria={k:dict(status='revise',basis=[],notes=v) for k,v in RULES.items()},
-                   readthrough=[dict(cue=q['cue'],status='revise',notes='Replace this with read-through notes for the actual words.')
-                                for q in out['readthrough']]))
+                   readthrough=[dict(cue=q['cue'],status='revise',notes='Replace this with read-through notes for the actual words.',
+                       **({'narrator_priority':dict(beats_checked=sorted({r['beat'] for r in out['first_experiences'] if r['explicit']}),
+                            first='Write what audiences see/hear first and inspect the cue window.',
+                            adds='Write the unique new information. Do not just replace a spoiler with a recap.')}
+                          if st['cues'][q['cue']]['channel']=='narration' and any(r['explicit'] for r in out['first_experiences']) else {}))
+                                for q in out['readthrough']],
+                   **({'causal_readthrough':causality.review_rows(out['causality'])}
+                      if out['causality']['active'] else {}),
+                   **({'living_readthrough':living.review_rows(out['living'])}
+                      if out['living']['active'] else {})))
     return out
 
 

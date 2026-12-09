@@ -743,6 +743,7 @@
                         "minimum": -32,
                         "maximum": 32
                       },
+                      "travel": {"const":"back"},
                       "turn_to": {
                         "type": "number",
                         "minimum": -180,
@@ -773,6 +774,33 @@
                   "type": "number",
                   "minimum": 0.22,
                   "maximum": 0.59
+                },
+                "gestures": {
+                  "type":"array","maxItems":60,
+                  "items":{
+                    "type":"object","additionalProperties":false,
+                    "properties":{
+                      "hand":{"enum":["left","right"]},
+                      "start":{"type":"number","minimum":0,"maximum":720},
+                      "touch":{"type":"number","minimum":0,"maximum":720},
+                      "hold":{"type":"number","minimum":0,"maximum":720},
+                      "end":{"type":"number","minimum":0,"maximum":720},
+                      "at":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}}
+                    },
+                    "required":["hand","start","touch","end","at"]
+                  }
+                },
+                "head_keys": {
+                  "type": "array", "minItems": 2, "maxItems": 60,
+                  "items": {
+                    "type":"object", "additionalProperties":false,
+                    "properties":{
+                      "t":{"type":"number","minimum":0,"maximum":720},
+                      "yaw":{"type":"number","minimum":-32,"maximum":32},
+                      "ease":{"enum":["linear","smooth"]}
+                    },
+                    "required":["t","yaw"]
+                  }
                 },
                 "heading": {
                   "type": "number",

@@ -19,14 +19,15 @@ def tangent(keys,d,fallback):
     x,z=along(keys,d-.045);y,w=along(keys,d+.045)
     return unit((y-x,0.,w-z),fallback)
 
-def foot(world,keys,d,phase,spacing,h,side,fallback):
+def foot(world,keys,d,phase,spacing,h,side,fallback,back=False):
     lead=spacing*phase
     q=(d+lead)/(2*spacing)
     cycle=floor(q);u=q-cycle
     base=cycle*2*spacing-lead
     # Hold an exact world mark during stance. Curve only the foot that has released.
     def pin(s):
-        x,z=along(keys,s); f=tangent(keys,s,fallback)
+        x,z=along(keys,s); f=tangent(keys,s,mul(fallback,-1.) if back else fallback)
+        if back:f=mul(f,-1.)
         r=(f[2],0.,-f[0]);x+=side*.069*h*r[0];z+=side*.069*h*r[2]
         return x,world.path_support((x,z)),z
     L=pin(base+spacing*.57)
@@ -55,7 +56,7 @@ def orient_foot(world,actor,t,c,info,idx,spacing,h):
     mark=placed_foot(world,at,fallback,h,side)
     if info['walk_history'] and len(keys)>1:
         d=distance(keys,start)
-        before,fixed=foot(world,keys,d,idx,spacing,h,side,fallback)
+        before,fixed=foot(world,keys,d,idx,spacing,h,side,fallback,info.get('back',False))
         if fixed:mark=before
         else:
             settle=1. if turn else ease((t-start)/.18,'smooth')
@@ -108,7 +109,7 @@ def pose(world,design,actor,t,c,orientation=None):
     marks=[];locked=[]
     for phase,side in ((0.,-1.),(1.,1.)):
         if moving:
-            q,hold=foot(world,keys,current,phase,stride,h,side,fx)
+            q,hold=foot(world,keys,current,phase,stride,h,side,fx,bool(orientation and orientation.get('back')))
         elif orientation:
             q,hold=orient_foot(world,actor,t,c,orientation,int(phase),stride,h)
         else:

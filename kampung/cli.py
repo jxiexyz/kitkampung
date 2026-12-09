@@ -13,21 +13,26 @@ from .style import ROOT,json_read
 from . import editorial,feedback,speech,pov,director,screenplay,place,narrative
 from .dressing import inventory
 
-def init(ep,cinematic=False):
+def init(ep,cinematic=False,*,causal=False,living=False):
     ep.mkdir(parents=True,exist_ok=False)
     for f in (ROOT/'templates'/'empty').iterdir():
         if f.is_file():shutil.copyfile(f,ep/f.name)
     (ep/'audio').mkdir()
-    if cinematic:
+    if cinematic or causal or living:
         path=ep/'project.json'
-        write(path,{**json_read(path),'script_gate':'cinematic'})
+        write(path,{**json_read(path),'script_gate':'cinematic',
+                    **({'script_causality':True} if causal or living else {}),
+                    **({'living_scene':True} if living else {})})
 
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
     for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
-        if cmd=='init':b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
+        if cmd=='init':
+            b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
+            b.add_argument('--causal',action='store_true',help='Also require grounded character motivation and dialogue bridges (implies --cinematic)')
+            b.add_argument('--living',action='store_true',help='Require actual parallel performance and continuity (includes --causal)')
         if cmd in ('brief','screenplay'):
             b.add_argument('--draft',action='store_true',help='Review story structure before any shots are bound')
         if cmd=='narrative':
@@ -91,7 +96,7 @@ def main(argv=None):
     try:
         ep=episode(args.episode)
         if args.command=='init':
-            init(ep,args.cinematic);print(ep);return 0
+            init(ep,args.cinematic,causal=args.causal,living=args.living);print(ep);return 0
         if args.command in ('demo','motion-demo'):
             if args.command=='motion-demo':
                 from examples.movement import demo
