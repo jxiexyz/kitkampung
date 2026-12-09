@@ -848,6 +848,16 @@
               "fade_to_black"
             ]
           },
+          "title_overlay": {
+            "type":"object","additionalProperties":false,"required":["text","start","end"],
+            "properties":{
+              "text":{"type":"string","minLength":1,"maxLength":72,"pattern":"\\S"},
+              "start":{"type":"number","minimum":0,"maximum":30},
+              "end":{"type":"number","minimum":0,"maximum":30},
+              "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
+              "style":{"enum":["plain","horror"]}
+            }
+          },
           "captions": {
             "type": "array",
             "items": {

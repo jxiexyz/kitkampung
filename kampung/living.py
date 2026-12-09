@@ -53,7 +53,10 @@ def audit(st, data, bound, required, issue):
             flag('LIVING_HOLD_ID',cue,'A deliberate narration hold needs one real performed narrator cue.',
                  'Use the narrator cue ID exactly once.')
         holds[cue]=row
-    out['narration']=[dict(cue=k,hold=holds.get(k)) for k in sorted(vox)]
+    opening=data.get('opening',{})
+    place_vo=set(opening.get('place_vo',())) if opening.get('mode')=='place_first' else set()
+    out['narration']=[dict(cue=k,hold=holds.get(k),stage='place' if k in place_vo else 'performance')
+                      for k in sorted(vox)]
     if not bound:
         return out
 
@@ -294,7 +297,7 @@ def audit(st, data, bound, required, issue):
             if at is None or not a<=at<b or not posed or not posed[1]:
                 flag('LIVING_HOLD_UNBOUND',k,'The deliberate hold does not show its performer during this narration.',
                      'Use a real composed frame at the intended reaction, not an empty hold.')
-        elif len(actual)<min(b-a-1,max(3,ceil((b-a)*.35))):
+        elif row['stage']!='place' and len(actual)<min(b-a-1,max(3,ceil((b-a)*.35))):
             flag('LIVING_STATIC_VO',k,'Little or no measured primary performance happens during this narration.',
                  'Keep a motivated action playing while VO contributes context, or declare and review a deliberate hold. Preserve protected first-experience cues.')
     return out

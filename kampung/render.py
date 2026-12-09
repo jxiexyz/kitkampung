@@ -12,7 +12,7 @@ from .style import grade,sky,palette,ROOT,json_read
 from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art, ghost, ghost_stage
 from .world import World
 from . import timber,timber_art,door,door_art
-from .captions import paint,srt
+from .captions import paint,paint_title,srt
 
 class Renderer:
     def __init__(self,project,cast,worlds,speech_track=None,treatment=None):
@@ -231,6 +231,7 @@ class Renderer:
             img=Image.blend(img,Image.new("RGB",img.size,'#141018'),clamp((t-shot['duration']+edge)/edge))
         elif cut=='fade_from_black' and t<edge:
             img=Image.blend(img,Image.new("RGB",img.size,'#141018'),1-clamp(t/edge))
+        paint_title(img,shot.get('title_overlay'),t)
         if subtitles and self.project['captions']=='burn':
             paint(img,shot.get('captions',[]),t, rimba=rimba_look.enabled(p))
         return img

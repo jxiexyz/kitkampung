@@ -3,14 +3,14 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import unicodedata
-from . import screenplay, ghost_stage, first_experience, causality, living
+from . import screenplay, ghost_stage, first_experience, causality, living, opening
 
 CONTROL = 'narrative.json'
 REVIEW = 'script-review.json'
 REPORT = 'build/narrative.json'
 APPROVAL = 'build/script-approval.json'
 RULES = {
-    'hook': 'Identify what makes the audience lean in and what promises the opening makes. Does the cut pay it back?',
+    'hook': 'Check that the routine opening lets us experience the place before the introduction. If using a cold open or POV instead, name the reason and check the actual orienting image. Does the cut pay back its promises?',
     'coherence': 'Retell the chain of choices, costs and consequences without needing narration to fill a gap.',
     'dialogue': 'Read the clean lines aloud in order. Check distinct registers, hesitation, interruptions and subtext. Rewrite stilted lines.',
     'character': 'What does each character want in this moment? Would that particular person say or do this to this listener?',
@@ -35,7 +35,7 @@ def exists(ep, name):
 
 
 def enabled(ep, project):
-    return project.get('script_gate')=='cinematic' or project.get('script_causality',False) or project.get('living_scene',False) or exists(ep,CONTROL) or exists(ep,REVIEW)
+    return project.get('script_gate')=='cinematic' or project.get('script_causality',False) or project.get('living_scene',False) or project.get('opening_gate',False) or exists(ep,CONTROL) or exists(ep,REVIEW)
 
 
 def read(ep, name, required=True):
@@ -62,7 +62,7 @@ def norm(s):
     return ''.join(ch for ch in unicodedata.normalize('NFKC',s.casefold()) if ch.isalnum())
 
 
-def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, living_required=False):
+def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, living_required=False, opening_required=False):
     st=editorial
     issues=[]
     def problem(code, who, why, repair, severity='blocker'):
@@ -282,12 +282,13 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
     experience=first_experience.audit(st,beats,lines,data,bound,problem)
     causal_proof=causality.audit(st,data,beats,scenes,bound,causal_required,problem)
     performance=living.audit(st,data,bound,living_required,problem)
+    opening_proof=opening.audit(st,data,bound,opening_required,performance,problem)
     ghost_issues,ghost_proof=ghost_stage.audit(st,data,bound)
     issues.extend(ghost_issues)
     return dict(cut_sound=st.get('cut_sound',[]),apparition_staging=ghost_proof,status='blocked' if any(x['severity']=='blocker' for x in issues) else 'requires_editor_review',
                 basis=digest(ep,(screenplay.SOURCE,CONTROL)),language=data['language'],issues=issues,
                 scene_contract=data['scenes'],beats=data['beats'],knowledge=knowledge,
-                exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,pacing=pacing,
+                exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,opening=opening_proof,pacing=pacing,
                 lead_counts=dict(Counter(x['lead'] for x in beats.values())),
                 readthrough=readthrough(st,performed,lines,voices),
                 criteria=RULES, scope='Authored declarations and geometric/timing checks. No automated aesthetic, performance, culture, or language verdict.')
@@ -374,7 +375,8 @@ def report_for(ep, vals=None, script=None, compiled=None):
     from .model import write
     data=read(ep,CONTROL)
     project=vals[0] if vals else (read(ep,'project.json',False) or {})
-    living_required=project.get('living_scene',False)
+    opening_required=project.get('opening_gate',False)
+    living_required=project.get('living_scene',False) or opening_required
     causal_required=project.get('script_causality',False) or living_required
     src=script if script is not None else screenplay.optional(ep)
     if src is None:
@@ -385,12 +387,12 @@ def report_for(ep, vals=None, script=None, compiled=None):
             from . import speech
             compiled=screenplay.bind(src,*vals,speech.optional(ep))
         st,_,frames,schedule,bind_warnings,_=compiled
-        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule),causal_required=causal_required,living_required=living_required)
+        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule),causal_required=causal_required,living_required=living_required,opening_required=opening_required)
         out['picture_warnings']=bind_warnings
         out['phase']='picture_bound'
     else:
         st=screenplay.inspect_story(src)
-        out=analyze(ep,src,st,data,causal_required=causal_required,living_required=living_required)
+        out=analyze(ep,src,st,data,causal_required=causal_required,living_required=living_required,opening_required=opening_required)
         out['phase']='script_draft'
     reviewed=read(ep,REVIEW,False)
     out['review_issues']=assess(reviewed,out,st)

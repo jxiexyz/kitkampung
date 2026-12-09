@@ -22,6 +22,8 @@ The existing `screenplay.json` owns scene/beat/cue IDs, chronology, relationship
 - **Each performing voice:** `speaker, identity, register[,context]`. Use the existing cue `delivery` for emotional intent, pace, volume, intensity, emphasis, hesitation, breath, pauses/interruptions and response, without changing the words. For voice only from outside frame, don't rig a mouth. For imported speaking actors use existing cue, recording and optional manual viseme bindings. Narration may be absent entirely.
 - **Optional spoiler guard:** `{fact, target:{kind:"actor"|"prop",id}, when:"hold_to_reveal"|"early", reason, hints:[{beat,reason}]}`. Make an early reveal a deliberate choice and say what replaces mystery as the viewer's dramatic question. For a withheld target, don't stage the actor, make the prop a focus, or assign visual evidence to it before the actual release frame. An early partial clue needs a declared `hints` beat, not an accidental early reveal. Presence/IDs and scheduled frames are checkable; the kit cannot tell whether a viewer recognizes a shadow or sees a tiny background prop.
 
+**Opening handoff.** The [place → people contract](pembuka-tempat-dan-tokoh.md) keeps optional location narration and a title over the world, then checks that the character introduction lands on real performance. An authored cold open or POV may deliberately use a different order.
+
 ## Two editing moments, two authorities
 
 **Script before animation.**

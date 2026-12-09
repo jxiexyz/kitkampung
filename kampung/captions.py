@@ -54,6 +54,38 @@ def paint(img,cues,t,rimba=False):
             offset=f.getlength(' '.join(b[1] for b in a[:j])+(' ' if j else ''))
             d.text((start+offset,y+i*line),word,font=f,fill=co,anchor='lm',stroke_width=max(1,w//465),stroke_fill='#382c35')
 
+@lru_cache(maxsize=24)
+def title_font(px,style='plain'):
+    if style=='horror':
+        from importlib.resources import files
+        from io import BytesIO
+        asset=files('kampung').joinpath('assets','fonts','Creepster-Regular.ttf')
+        try:return ImageFont.truetype(BytesIO(asset.read_bytes()),px)
+        except OSError as e:
+            raise ValueError('Horror title needs bundled Creepster-Regular.ttf; restore the licensed project asset.') from e
+    try:return ImageFont.truetype('DejaVuSerif-Bold.ttf',px)
+    except OSError:return font(px)
+
+def title_lines(text,w,style='plain'):
+    f=title_font(round(w*.078),style)
+    return [' '.join(v[1] for v in line) for line in token_lines(enumerate(text.split()),f.getlength,w*.78)]
+
+def paint_title(img,row,t):
+    # Optional authored overlay, not a title card or a speech caption/SRT item.
+    if not row or not row['start']<=t<row['end']:return
+    from PIL import Image,ImageColor
+    w,h=img.size;style=row.get('style','plain')
+    f=title_font(round(w*.078),style);lines=title_lines(row['text'],w,style)
+    fade=min(.22,(row['end']-row['start'])/3)
+    o=round(255*min(1.,(t-row['start'])/fade,(row['end']-t)/fade))
+    if o<=0:return
+    strip=Image.new('RGBA',img.size);d=ImageDraw.Draw(strip);y=.37*h
+    fill=(*ImageColor.getrgb(row.get('color','#c55245')),o)
+    for i,line in enumerate(lines):
+        d.text((w/2,y+(i-(len(lines)-1)/2)*w*.095),line,anchor='mm',font=f,fill=fill,
+               stroke_width=max(1,w//315),stroke_fill=(36,24,31,o))
+    img.paste(strip,(0,0),strip)
+
 def fmt(t):
     q=round(t*1000)
     return f"{q//3600000:02d}:{q//60000%60:02d}:{q//1000%60:02d},{q%1000:03d}"

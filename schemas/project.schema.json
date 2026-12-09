@@ -25,6 +25,9 @@
         "rimba_day"
       ]
     },
+    "opening_gate": {
+      "const": true
+    },
     "living_scene": {
       "const": true
     },

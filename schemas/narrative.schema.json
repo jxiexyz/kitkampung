@@ -46,6 +46,29 @@
     "schema_version": {
       "const": 1
     },
+    "opening": {
+      "type":"object","additionalProperties":false,"required":["mode","reason"],
+      "properties":{
+        "mode":{"enum":["place_first","cold_open","motivated_pov"]},
+        "reason":{"$ref":"#/$defs/note"},"shot":{"$ref":"#/$defs/id"},
+        "evidence":{"$ref":"#/$defs/id"},
+        "place_vo":{"type":"array","maxItems":16,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+        "entry":{
+          "type":"object","additionalProperties":false,
+          "properties":{
+            "shot":{"$ref":"#/$defs/id"},"cue":{"$ref":"#/$defs/id"},
+            "actors":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+            "activity":{"enum":["walking","ongoing"]}
+          },
+          "required":["shot","actors","activity"]
+        }
+      },
+      "oneOf":[
+        {"properties":{"mode":{"const":"place_first"}},"required":["shot"],"not":{"required":["evidence"]}},
+        {"properties":{"mode":{"enum":["cold_open","motivated_pov"]}},
+         "required":["evidence"],"not":{"anyOf":[{"required":["entry"]},{"required":["shot"]},{"required":["place_vo"]}]}}
+      ]
+    },
     "living": {
       "type":"object","additionalProperties":false,"required":["tracks","events","holds"],
       "properties":{

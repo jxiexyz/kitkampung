@@ -154,6 +154,14 @@ def load(ep):
             pov.verify(s,facing_worlds[w],cast,project['fps'])
             director.verify(s,facing_worlds[w],cast,project['fps'],zoom_elapsed)
         zoom_elapsed+=round(d*project['fps'])/project['fps']
+        if s.get('title_overlay'):
+            from .captions import title_lines,title_font
+            row=s['title_overlay'];style=row.get('style','plain');words=title_lines(row['text'],1080,style)
+            face=title_font(round(1080*.078),style)
+            if (not 0<=row['start']<row['end']<=d+1e-8 or row['end']-row['start']<.58
+                or len(words)>2 or not words or any(face.getlength(x)>1080*.78 for x in words)):
+                raise ValueError(f"{s['id']}: choose a short, readable title overlay inside the visible shot time")
+            if s['type']=='black':raise ValueError(f"{s['id']}: title_overlay belongs over an actual picture")
         prev=0.
         for cap in s.get('captions',[]):
             start,end=cap['start'],cap['end']

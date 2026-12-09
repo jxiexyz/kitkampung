@@ -22,7 +22,7 @@ def init(ep,cinematic=False,*,causal=False,living=False):
         path=ep/'project.json'
         write(path,{**json_read(path),'script_gate':'cinematic',
                     **({'script_causality':True} if causal or living else {}),
-                    **({'living_scene':True} if living else {})})
+                    **({'living_scene':True,'opening_gate':True} if living else {})})
 
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
@@ -32,7 +32,7 @@ def build_parser():
         if cmd=='init':
             b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
             b.add_argument('--causal',action='store_true',help='Also require grounded character motivation and dialogue bridges (implies --cinematic)')
-            b.add_argument('--living',action='store_true',help='Require actual parallel performance and continuity (includes --causal)')
+            b.add_argument('--living',action='store_true',help='Require parallel performance and a composed opening (includes --causal)')
         if cmd in ('brief','screenplay'):
             b.add_argument('--draft',action='store_true',help='Review story structure before any shots are bound')
         if cmd=='narrative':
