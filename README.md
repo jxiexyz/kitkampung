@@ -1,0 +1,45 @@
+# Kampung Senja Kit
+
+Kit produksi animasi **9:16 native** untuk cerita kampung bergambar: cahaya magrib mauve–tembaga, warna bahan pudar, wajah dan pakaian yang terbaca, sawah berpetak dengan tanaman berakar, serta kamera stabil dengan pergeseran lapisan yang benar. Proyek independen; tidak membutuhkan ShadowKit atau koneksi saat membuat video.
+
+Demo **Lonceng di Pematang**: Sari menyusul Bayu di pematang, Bayu mendengar bunyi, lalu insert membedakan lonceng yang bergerak dari pita yang tetap diam. Cerita, tokoh, bentuk, dan audio contoh dibuat untuk kit ini. Video referensi tidak disertakan. Pembahasan referensi ada di [docs/reference-breakdown.md](docs/reference-breakdown.md).
+
+## Jalankan
+
+Perlu Python 3.10+ serta FFmpeg/ffprobe dengan encoder libx264 pada PATH.
+
+```sh
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+python main.py demo --episode lonceng
+python main.py plan --episode lonceng
+python main.py review --episode lonceng
+python main.py stills --episode lonceng
+python main.py render --episode lonceng --proxy
+```
+
+Putar proxy `episodes/lonceng/final/preview.mp4`. Lihat warning dan gambar di `build/`, perbaiki sumber bila perlu, lalu ulangi `plan`, `review` dan proxy. Untuk master, catat siapa yang meninjau hasil (ganti nama dan catatan contoh):
+
+```sh
+python main.py approve --episode lonceng --by "Nama reviewer" --note "Preview dan kontinuitas sudah ditonton."
+python main.py render --episode lonceng
+python main.py validate --episode lonceng --decode
+python -m unittest discover -s tests -v
+```
+
+Master `final/episode.mp4` H.264/yuv420p, piksel persegi, **1080×1920** tanpa upscale. Proyek menerima 24 atau 30 fps. Proxy 450×800 hanya untuk review. Master menyimpan sidik sumber, bukan hanya nama file; ubah cerita/cast/dunia/shot/audio dan persetujuan lama tidak berlaku. Approval lokal tidak merupakan publikasi atau persetujuan pemilik. Episode baru: `python main.py init --episode cerita_baru`.
+
+| Lokasi | Tanggung jawab |
+|---|---|
+| `AGENTS.md`, `docs/` | Alur kerja produksi/QA, arahan gaya, panduan authoring, bukti referensi |
+| `configs/`, `schemas/`, `templates/` | Palet lokal, template netral, skema versi 1 |
+| `episodes/<id>/story.md`, `treatment.json` | Cerita dan shot: tujuan, waktu, kamera, aksi, edit, caption, campuran audio |
+| `episodes/<id>/cast.json`, `worlds.json`, `audio/` | Desain tokoh, geometri dunia, aset suara yang haknya sudah jelas |
+| `kampung/` | Proyeksi kamera, authoring/validasi, animator aktor/alam, renderer, takarir dan ekspor |
+| `examples/`, `tests/` | Demo orisinal yang dibuat dari definisi data dan regresi |
+
+Fitur dalam runtime: kamera eye/look/lens ber-keyframe, layering jarak, lokasi yang disusun dari path/petak/tanaman/rumah/properti, manusia depan/belakang/profil, kedip dan gestur, arus angin pada daun, grade/caption yang konsisten, SRT bersih, musik/efek/VO eksternal yang diimpor jika tersedia. **Tidak ada TTS, lip sync, pelacak video, aset referensi, jaringan otomatis, ataupun generator penuh 3D.** Kurva siklus langkah ilustratif; kontak dan penyebutan visual tetap perlu ditonton. Lihat [authoring](docs/authoring.md) dan [review](docs/review.md).
