@@ -9,6 +9,7 @@ from .pose_checks import boundary_pose
 from .poses import active,MOTIONS,pose
 from .composition import anchor
 from .terrain_motion import entries_through_walls
+from .facing import wrap
 
 def issues(project,cast,worlds,treat):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
@@ -38,6 +39,15 @@ def issues(project,cast,worlds,treat):
                     if math.dist(p,q)>.85:add(s,'ACTOR_JUMP',f"{a['id']} shifts {math.dist(p,q):.2f} m off-cut without a reason.")
                     ba,bb=boundary_pose(a,True),boundary_pose(actors[a['id']])
                     if ba!=bb:add(s,'POSE_JUMP',f"{a['id']} changes rest/support across the cut ({ba[0]} → {bb[0]}). Show the transition or document the ellipsis.")
+                    if cast[a['id']].get('rig')=='illustrated' and math.dist(p,q)<=.85:
+                        from .character_art import joints
+                        h=previous['duration']; to=Camera.at(1080,1920,previous['camera'],h)
+                        after=Camera.at(1080,1920,s['camera'],0.)
+                        before_j,_,_=joints(world,cast[a['id']],a,h,to)
+                        after_j,_,_=joints(world,cast[a['id']],actors[a['id']],0.,after)
+                        change=abs(wrap(after_j['body_yaw']-before_j['body_yaw']))
+                        if change>81.:
+                            add(s,'BODY_HEADING_ACROSS_CUT',f"{a['id']} changes world heading {change:.0f}° across the cut. Keep the same heading for a reverse, show a turn, or write a time-ellipse reason.")
         for person in actors.values():
             for building in entries_through_walls(world,person,dur):
                 add(s,'STILT_WALL_CROSSING',f"{person['id']} crosses {building} outside its doorway.")

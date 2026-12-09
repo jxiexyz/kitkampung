@@ -4,6 +4,10 @@ Kit produksi animasi **9:16 native** untuk cerita kampung bergambar: cahaya magr
 
 Demo **Lonceng di Pematang**: Sari menyusul Bayu di pematang, Bayu mendengar bunyi, lalu insert membedakan lonceng yang bergerak dari pita yang tetap diam. Cerita, tokoh, bentuk, dan audio contoh dibuat untuk kit ini. Video referensi tidak disertakan. Pembahasan referensi ada di [docs/reference-breakdown.md](docs/reference-breakdown.md).
 
+## Rancang karakter
+
+Rig illustrated opsional memakai bentuk rambut, wajah, pakaian, tangan dan sepatu yang lebih rapi pada rig gerak yang sama. Jalankan python main.py design --episode nama --character ID untuk mengecek arah dan pose dari cast.json sebelum membuat shot. [Panduan karakter dan preset](docs/character-design.md). [Arah badan, lirikan dan turn](docs/arah-dan-lirikan-karakter.md).
+
 ## Pilihan gaya Rimba
 
 Gunakan rimba_night atau rimba_day untuk kontras malam biru/pelita kecil dan pagi yang hangat, kanopi berlapis, rumah panggung dengan tangga dan ruang dalam. [Pengaturan gaya dan pijakan](docs/rimba-style.md) · [bedah referensi](docs/rimba-reference-breakdown.md). Palet lama tetap tersedia.

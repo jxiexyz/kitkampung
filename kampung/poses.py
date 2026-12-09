@@ -98,10 +98,12 @@ def _basis(c,face):
     f={"front":mul(forward,-1),"rear":forward,"left":mul(right,-1),"right":right}[face]
     return f,(f[2],0.,-f[0])
 
-def _upright(ground,face,t,ac,event,u,h,c,support=None):
+def _upright(ground,face,t,ac,event,u,h,c,support=None,forward=None):
     f,r=_basis(c,face)
     if support:
         f=support.v; r=support.u
+    elif forward is not None:
+        f=forward;r=(f[2],0.,-f[0])
     y=ground[1]
     if support:
         foot_v=support.deep*.5+.155
@@ -242,7 +244,7 @@ def _bed(ground,face,t,ac,event,u,h,c,b):
                 heel_y=heels,up=unit(sub(head,chest)),f=f,r=r,closed=closed,laid=lay,support=True,
                 contact='mattress' if lift>=.99 else 'feet' if lift<=.001 else 'transfer')
 
-def pose(world,design,actor,t,c):
+def pose(world,design,actor,t,c,forward=None):
     ac,event,age,u=active(actor,t)
     not_oriented=event['face']
     at=sample(actor['path'],t,'at')
@@ -254,6 +256,6 @@ def pose(world,design,actor,t,c):
     else:
         support=None
     if ac in BED:out=_bed(root,not_oriented,t,ac,event,u,h,c,support)
-    else:out=_upright(root,not_oriented,t,ac,event,u,h,c,support)
+    else:out=_upright(root,not_oriented,t,ac,event,u,h,c,support,forward)
     out.update(action=ac,view=not_oriented,height=h)
     return out

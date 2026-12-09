@@ -11,6 +11,8 @@ from .motion import sample
 from .pose_checks import furniture,actor_checks
 from .composition import check_objects,check_overlays
 from .stilt_stage import checks as check_stilt
+from .facing import check_actor as check_facing
+from .world import World
 
 FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
 def write(path, value):
@@ -82,6 +84,7 @@ def load(ep):
             if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
                 raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
     ids(treat['shots'],'shots')
+    facing_worlds={}
     for s in treat['shots']:
         d=s['duration']; w=s['world']
         if w not in worlds:raise ValueError(f"{s['id']}: missing world {w}")
@@ -105,6 +108,10 @@ def load(ep):
                 if b.get('target') and (b['target'] not in {*aitems,*objects} or b['target']==a['id']):
                     raise ValueError(f"{s['id']}: invalid target {b['target']}")
             actor_checks(s,a,cast[a['id']],location,objects)
+            if cast[a['id']].get('rig')=='illustrated' or 'heading' in a or any(
+                i['act']=='turn' or {'glance','turn_to','turn_seconds'}.intersection(i) for i in a['acting']):
+                if w not in facing_worlds:facing_worlds[w]=World(location)
+                check_facing(s,a,cast[a['id']],facing_worlds[w])
         prev=0.
         for cap in s.get('captions',[]):
             start,end=cap['start'],cap['end']

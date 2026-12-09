@@ -180,7 +180,8 @@
                           "stand_up",
                           "startle",
                           "straighten",
-                          "wake"
+                          "wake",
+                          "turn"
                         ]
                       },
                       "face": {
@@ -199,6 +200,21 @@
                         "type": "number",
                         "minimum": 0.22,
                         "maximum": 5.0
+                      },
+                      "glance": {
+                        "type": "number",
+                        "minimum": -32,
+                        "maximum": 32
+                      },
+                      "turn_to": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "turn_seconds": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 2.8
                       }
                     },
                     "required": [
@@ -220,6 +236,11 @@
                   "type": "number",
                   "minimum": 0.22,
                   "maximum": 0.59
+                },
+                "heading": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
                 }
               },
               "required": [

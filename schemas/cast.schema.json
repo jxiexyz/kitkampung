@@ -54,13 +54,15 @@
         "enum": [
           "crop",
           "tie",
-          "long"
+          "long",
+          "scarf"
         ]
       },
       "pattern": {
         "enum": [
           "plain",
-          "dots"
+          "dots",
+          "weave"
         ]
       },
       "blink_offset": {
@@ -136,6 +138,23 @@
         },
         "minItems": 1,
         "maxItems": 16
+      },
+      "rig": {
+        "enum": [
+          "legacy",
+          "illustrated"
+        ]
+      },
+      "face_shape": {
+        "enum": [
+          "oval",
+          "round",
+          "tapered"
+        ]
+      },
+      "scarf_color": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
       }
     },
     "required": [
@@ -147,7 +166,81 @@
       "bottom",
       "hair_color"
     ],
-    "additionalProperties": false
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "rig"
+          ],
+          "properties": {
+            "rig": {
+              "const": "illustrated"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "face_shape",
+            "hair",
+            "garment"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "face_shape"
+                ]
+              },
+              {
+                "required": [
+                  "scarf_color"
+                ]
+              },
+              {
+                "required": [
+                  "hair"
+                ],
+                "properties": {
+                  "hair": {
+                    "const": "scarf"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "pattern"
+                ],
+                "properties": {
+                  "pattern": {
+                    "const": "weave"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "scarf_color"
+          ]
+        },
+        "then": {
+          "required": [
+            "hair"
+          ],
+          "properties": {
+            "hair": {
+              "const": "scarf"
+            }
+          }
+        }
+      }
+    ]
   },
   "minItems": 1,
   "maxItems": 24

@@ -40,7 +40,57 @@ def foot(world,keys,d,phase,spacing,h,side,fallback):
     if 0.<e<1. and y<midpoint+.009: y=midpoint+.009+.017*h*arc
     return (x,y,z),False
 
-def pose(world,design,actor,t,c):
+def placed_foot(world,at,f,h,side):
+    r=(f[2],0.,-f[0]);x=at[0]+r[0]*side*.069*h; z=at[1]+r[2]*side*.069*h
+    return x,world.path_support((x,z)),z
+
+def orient_foot(world,actor,t,c,info,idx,spacing,h):
+    from .facing import to_vector
+    side=(-1.,1.)[idx]
+    turn=info.get('turn')
+    at=info['at'];keys=actor['path']
+    old_yaw=turn['initial'] if turn else info['body']
+    start=turn['start'] if turn else info['event']['t']
+    fallback=to_vector(old_yaw)
+    mark=placed_foot(world,at,fallback,h,side)
+    if info['walk_history'] and len(keys)>1:
+        d=distance(keys,start)
+        before,fixed=foot(world,keys,d,idx,spacing,h,side,fallback)
+        if fixed:mark=before
+        else:
+            settle=1. if turn else ease((t-start)/.18,'smooth')
+            # Finish the last swinging foot without moving the planted foot.
+            x,_,z=lerp(before,mark,settle)
+            y=(1-settle)*before[1]+settle*world.path_support((x,z))
+            mark=(x,y,z)
+            if not turn:return mark,settle>=.999
+    if not turn:return mark,True
+    go=turn['phase']
+    # A near about-face uses two consecutive shorter steps. This prevents the
+    # first toe going to exactly the floor mark of the other foot at 180 degrees.
+    rounds=2 if abs(turn['rotation'])>125. else 1
+    j=min(rounds-1,int(go*rounds))
+    start_angle=turn['initial']+turn['rotation']*j/rounds
+    delta=turn['rotation']/rounds
+    if j:mark=placed_foot(world,at,to_vector(start_angle),h,side)
+    go=go*rounds-j
+    first=1 if turn['rotation']<0 else 0
+    slot0,slot1=(.055,.49) if idx==first else (.51,.95)
+    u=clamp((go-slot0)/(slot1-slot0))
+    if u<=0.:return mark,True
+    target=placed_foot(world,at,to_vector(start_angle+delta),h,side)
+    if u>=1.:return target,True
+    e=ease(u,'smooth')
+    mid=lerp(mark,target,e)
+    # Small outer arc keeps feet from passing through the ankle of the planted leg.
+    outer=to_vector(start_angle+delta*e)
+    r=(outer[2],0.,-outer[0]);arc=sin(pi*e)
+    x=mid[0]+r[0]*side*.033*h*arc
+    z=mid[2]+r[2]*side*.033*h*arc
+    y=max(mid[1],world.path_support((x,z)))+.033*h*arc
+    return (x,y,z),False
+
+def pose(world,design,actor,t,c,orientation=None):
     act,event,age,u=active(actor,t)
     h=design['height'];face=event['face']
     dx,dz,_=c.basis
@@ -49,6 +99,9 @@ def pose(world,design,actor,t,c):
     at=sample(keys,t,'at')
     current=distance(keys,t)
     fx=tangent(keys,current,fx)
+    if orientation:
+        from .facing import to_vector
+        fx=to_vector(orientation['body'])
     right=(fx[2],0.,-fx[0])
     stride=actor.get('step_m',.235*h)
     moving=act=='walk' and len(keys)>1
@@ -56,6 +109,8 @@ def pose(world,design,actor,t,c):
     for phase,side in ((0.,-1.),(1.,1.)):
         if moving:
             q,hold=foot(world,keys,current,phase,stride,h,side,fx)
+        elif orientation:
+            q,hold=orient_foot(world,actor,t,c,orientation,int(phase),stride,h)
         else:
             a,b=at;a+=right[0]*side*.068*h;b+=right[2]*side*.068*h
             q=(a,world.path_support((a,b)),b);hold=True
@@ -72,6 +127,9 @@ def pose(world,design,actor,t,c):
         radius=sqrt(max(0.,(.455*h)**2-(x0-xh)**2-(z0-zh)**2))
         limits.append(y0+.038*h+radius)
     hip=(at[0],min(root_upper,*limits),at[1])
+    if orientation and orientation.get('turn') and not all(locked):
+        q=marks[locked.index(True)]
+        hip=(hip[0]+(q[0]-hip[0])*.14,hip[1],hip[2]+(q[2]-hip[2])*.14)
     chest=V(V(hip,up(.282*h)),fx,.026*h*fade)
     head=V(chest,up(.128*h))
     joints=dict(hip=hip,chest=chest,head=head,hips=[],shoulders=[],elbows=[],hands=[],knees=[],feet=[],

@@ -6,11 +6,11 @@ from .demo import cam,pos,behaviour,person,cap
 
 CAST=[
   dict(id='lira',name='Lira',height=1.58,build=.91,skin='#be966e',shirt='#a78988',bottom='#56625f',
-     hair='tie',hair_color='#37342f',garment='skirt',pattern='plain',parts=[
+     hair='tie',hair_color='#37342f',garment='skirt',pattern='weave',rig='illustrated',face_shape='oval',parts=[
      dict(id='jalur_saku',kind='polygon',color='#c0a370',anchor='hip',points=[[-.076,.031],[-.052,.029],
           [-.044,.126],[-.066,.137]],views=['front','left','right'])]),
   dict(id='uma',name='Uma',height=1.62,build=1.05,skin='#b29572',shirt='#7d8869',bottom='#755f4f',
-       hair='crop',hair_color='#57564d',garment='trousers',pattern='dots'),
+       hair='crop',hair_color='#57564d',garment='trousers',pattern='dots',rig='illustrated',face_shape='tapered'),
 ]
 def kind(id,k,at,**x): return dict(id=id,kind=k,at=at,**x)
 def panel(id,k,color,points):return dict(id=id,kind=k,color=color,points=points)
@@ -46,6 +46,13 @@ WORLD=[dict(id='pelataran_papan',extent=73,wind=.21,
  ground=[dict(id='pekarangan',points=[[-6.7,6.7],[5.6,7.1],[8.6,17.9],[-7.5,18.4]])],objects=scenery)]
 def walker(keys,*a):
     q=person('lira',keys,*a);q.update(contact='terrain',step_m=.318);return q
+def facing_event(t,act,face,**opts):
+    return dict(t=t,act=act,face=face,**opts)
+
+def body(a,heading):
+    a['heading']=heading
+    return a
+
 def shot(id,name,d,palette,typ,cams,actors,note,caprows,focus=None):
     q=dict(id=id,name=name,world='pelataran_papan',duration=d,palette=palette,type=typ,camera=cams,actors=actors,
            beat=note,captions=caprows)
@@ -67,15 +74,19 @@ def shots(new=True):
             'Lira menaiki undakan, napas tertahan, tidak melompati elevasi.',[cap(1.04,3.16,'Lira naik tanpa memanggil.')],'lira'),
        shot('dalam','Uma di balik pintu',2.71,N,'medium',
             [cam(0,[2.21,1.99,12.45],[-.16,1.86,14.27],.55,.466)],
-            [person('uma',[pos(0,-.45,14.98)],behaviour(0,'look','front'),behaviour(.96,'call','front','lira')),
-             walker([pos(0,.72,12.42),pos(1.18,.60,13.06,'smooth')],behaviour(0,'walk','rear'),behaviour(1.4,'idle','left'))],
+            [body(person('uma',[pos(0,-.45,14.98)],behaviour(0,'look','front'),behaviour(.96,'call','front','lira')),151.0),
+             walker([pos(0,.72,12.42),pos(1.18,.60,13.06,'smooth')],
+                    behaviour(0,'walk','rear'),facing_event(1.36,'look','rear',glance=-16.0),
+                    facing_event(1.62,'turn','rear',turn_to=-29.0,turn_seconds=.82))],
             'Kayu mengurung ruang. Pelita sederhana menunggu di meja tanpa ekspor interior. ',
             [cap(.99,2.59,'Udah siap. Kita tunggu pagi.',speaker='Uma')],'uma'),
        dict(**shot('pagi','Sinar di tepi pelataran',3.64,D,'wide',
             [cam(0,[-2.84,1.59,6.55],[.78,1.36,13.10],.64,.486),
              cam(3.64,[-3.32,1.63,6.76],[.82,1.32,13.00],.65,.486,'smooth')],
-            [walker([pos(0,-.89,8.52),pos(1.38,-.71,9.07,'smooth')],behaviour(0,'walk','right'),behaviour(1.4,'idle','front')),
-             person('uma',[pos(0,.82,11.89)],behaviour(0,'idle','front'),behaviour(1.28,'call','front','lira'))],
+            [walker([pos(0,-.89,8.52),pos(1.38,-.71,9.07,'smooth')],behaviour(0,'walk','right'),
+                    facing_event(1.43,'look','right',glance=-22.0),
+                    facing_event(1.76,'turn','right',turn_to=-140.0,turn_seconds=1.34)),
+             body(person('uma',[pos(0,.82,11.89)],behaviour(0,'idle','front'),behaviour(1.28,'call','front','lira')),-149.0)],
             'Cut waktu ke pagi. Rumah sama, bahan dan arah cahaya berubah; bukan set baru.',
             [cap(.69,3.40,'Paginya, mereka berangkat bersama.')]),
             continuity_reason='Cut malam ke pagi melewatkan perjalanan turun ke halaman.')

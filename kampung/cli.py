@@ -21,10 +21,14 @@ def init(ep):
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
         if cmd=='render':b.add_argument('--proxy',action='store_true',help="Fast 450×800 review, never marketed as native master")
         if cmd in ('stills','storyboard'):b.add_argument('--native',action='store_true')
+        if cmd=='design':
+            b.add_argument('--character',required=True)
+            b.add_argument('--palette')
+            b.add_argument('--compare',action='store_true',help='Include legacy actor output on the same rehearsal stage')
         if cmd=='learn':
             for flag in ('beat','reviewer','category','problem','correction','issue','resolve','verification'):
                 b.add_argument('--'+flag)
@@ -70,6 +74,21 @@ def main(argv=None):
             else:
                 from examples.demo import demo
             demo(ep);print(ep);return 0
+        if args.command=='design':
+            from .model import validate,ids
+            from .composition import check_overlays
+            from .design_review import build
+            cast=json_read(private_file(ep,'cast.json'))
+            validate('cast',cast)
+            check_overlays(cast)
+            cast=ids(cast,'cast')
+            if args.character not in cast:raise ValueError('character ID not found in cast.json')
+            project=json_read(private_file(ep,'project.json'))
+            validate('project',project)
+            pal=args.palette or project['palette']
+            if pal not in json_read(ROOT/'configs'/'palettes.json'):raise ValueError(f'unknown palette: {pal}')
+            print(build(ep,cast[args.character],pal,args.compare))
+            return 0
         if args.command=='plan':
             p=plan(ep);print(f"{len(p['timeline'])} shots, {p['frames']} frames. Source fingerprint {p['source_hash'][:12]}")
             return 0

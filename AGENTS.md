@@ -2,6 +2,8 @@
 
 - Kit baru, jangan mengubah ShadowKit atau mengambil aset dari episode pengguna lain. Jangan publikasikan apa pun tanpa arahan.
 - Buat satu episode lokal dengan `main.py init`. Tulis premis Bahasa Indonesia dan peta tempat di `story.md`; tulis cara setiap beat **terlihat** di `treatment.json`. Model cerita bukan otomatis dibuat oleh CLI.
+- Untuk gambar karakter illustrated, jangan ganti face sebagai rotasi kepala. Pertahankan heading dunia saat reverse, gunakan glance kecil, atau hentikan jalan lalu gunakan turn pada tumpuan rata. Lihat docs/arah-dan-lirikan-karakter.md.
+- Untuk tokoh baru, pakai nilai yang didukung schemas/cast.schema.json dan panduan docs/character-design.md. Render design dari cast aktual sebelum produksi: periksa identitas depan/samping/belakang, bentuk tangan/kaki, pakaian, dan skala dalam meter. Jangan mengarang nama field/preset yang tidak dipakai renderer.
 - Gunakan cast/world episode-lokal baru. Ukuran dan jalur dalam meter. Cocokkan benda yang diceritakan dengan benda yang terbaca pada frame; pematang berarti jalur di antara petak, bukan lorong rumah. Tanam satu geografi lalu ambil sudut baru di ruangan/dunia itu, bukan mengganti latar dengan gambar lepas.
 - Awali dengan tempat atau suasana jika masuk akal; judul terpisah bukan default. Tidak harus satu formula: wide untuk orientasi, OTS/reverse untuk lawan bicara, insert untuk petunjuk yang betul-betul menambah informasi. Jangan menyisipkan shot hanya untuk variasi.
 - Gunakan pergerakan aktor yang memulai/mengakhiri tindakan pada waktu bermakna; pilih depan/rear/profil, bukan semuanya terlihat dari samping. Dialog merupakan teks sampai pengguna memberi rekaman. Tidak ada TTS atau lip-sync.

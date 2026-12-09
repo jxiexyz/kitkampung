@@ -64,7 +64,7 @@ class Renderer:
                     depth=min(depth,c.depth((ox,0,oz))-.001)
                 objects.append((depth,1,actor))
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
-                if kind:paint_actor(d,c,p,world,self.cast[v['id']],v,t)
+                if kind:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img)
                 else:
                     if custom and v['kind']=='practical':
                         ox,oz=v['at']

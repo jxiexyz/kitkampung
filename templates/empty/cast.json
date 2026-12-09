@@ -11,7 +11,9 @@
     "shoe": "#58483c",
     "garment": "skirt",
     "hair": "long",
-    "pattern": "dots",
-    "blink_offset": 66
+    "pattern": "weave",
+    "blink_offset": 66,
+    "rig": "illustrated",
+    "face_shape": "oval"
   }
 ]
