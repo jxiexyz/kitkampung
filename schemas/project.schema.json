@@ -25,6 +25,9 @@
         "rimba_day"
       ]
     },
+    "script_gate": {
+      "const": "cinematic"
+    },
     "captions": {
       "enum": [
         "burn",

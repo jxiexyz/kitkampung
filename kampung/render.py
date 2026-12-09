@@ -9,14 +9,20 @@ from .poses import active,SEAT,BED
 from .zoom import view as shot_view
 from .motion import clamp
 from .style import grade,sky,palette,ROOT,json_read
-from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art, ghost
+from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art, ghost, ghost_stage
 from .world import World
+from . import timber,timber_art,door,door_art
 from .captions import paint,srt
 
 class Renderer:
-    def __init__(self,project,cast,worlds,speech_track=None):
+    def __init__(self,project,cast,worlds,speech_track=None,treatment=None):
         self.project=project;self.cast=cast;self.speech=speech_track
+        self.contact=None
+        if treatment and treatment.get('continuity',{}).get('props'):
+            from .hand_continuity import Track
+            self.contact=Track(treatment,project['fps'],worlds)
         self.worlds={k:World(w) for k,w in worlds.items()}
+        self.doors=door.Track(treatment,project['fps'],self.worlds) if treatment and any(w.doors for w in self.worlds.values()) else None
         names=set(json_read(ROOT/'configs'/'palettes.json'))
         self.palettes={name:palette(name) for name in names}
     def frame(self,shot,t,elapsed, size=None, subtitles=True):
@@ -24,22 +30,27 @@ class Renderer:
         p=self.palettes[shot.get('palette',self.project['palette'])]
         world=self.worlds[shot['world']]
         c=shot_view(w,h,shot,t,world,self.cast,elapsed)
+        moved,contacts=self.contact.sample(world,shot,elapsed) if self.contact else ({},{})
+        leaves,held=self.doors.sample(world,shot,elapsed) if self.doors else (
+            {k:(q.initial,0.) for k,q in world.doors.items()}, {})
+        if held:door.merge(contacts,held,shot)
         wind=shot.get('wind',world.data.get('wind',0.))
         observer=shot.get('pov',{}).get('observer')
         holds=pov.hands(shot,c,t,world)
-        flash=pov.lights(holds,world) if holds else ()
+        flash=pov.lights(holds,world,leaves) if holds else ()
         if shot['type']=='black':
             img=Image.new('RGB',(w,h),'#141018')
         else:
             custom=rimba_look.enabled(p)
             img=rimba_look.sky_plate(c,p,world.data) if custom else sky(w,h,p,c.horizon,c.basis[0])
             d=world.landscape(img,c,p,elapsed,wind)
-            bilik_decks=[a for a in world.decks if a.source['kind']==bilik.KIND]
+            bilik_decks=[a for a in world.decks if a.source['kind'] in timber.ENCLOSURES]
             def bilik_host(x,z):
                 return next((a for a in bilik_decks if bilik.enclosed(a,x,z)),None)
             if custom:
-                img=rimba_look.mist(img,c,p,world.data);d=ImageDraw.Draw(img)
-                rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical' and not bilik_host(*o['at'])])
+                if not world.data.get('setting'):
+                    img=rimba_look.mist(img,c,p,world.data);d=ImageDraw.Draw(img)
+                rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical' and not o.get('_mount') and not bilik_host(*o['at'])])
                 for a in shot['actors']:
                     if ghost.is_ghost(self.cast[a['id']]):continue
                     at,*_=state(a,t)
@@ -71,16 +82,39 @@ class Renderer:
                 if key not in depth_offset:
                     depth_offset[key]=c.depth((host.x,0,host.z))-.009
                 return depth_offset[key]+.004*(.5+math.atan(depth)/math.pi)
-            for ob in world.objects.values():
+            for key,(angle,press) in leaves.items():
+                leaf=world.doors[key];host=leaf.stage
+                p0=leaf.point(angle,leaf.width*.48,leaf.height*.47)
+                dep=c.depth(p0)
+                # Solid section exists inside the true doorway; the inside face is
+                # not painted on the nearby exterior planks as projective overlap.
+                aperture=None
+                uu,zz=host.inverse(c.eye[0],c.eye[2])
+                if not host.inside(c.eye) and leaf.swing>0:
+                    aperture=glazing(host)
+                    if aperture is None:continue
+                if host==inside:pass
+                elif world.doors and inside is None:
+                    dep=min(dep,c.depth((host.x,0,host.z))-.011)
+                elif inside is not None:dep+=1999.9
+                objects.append((dep,6,(leaf,angle,press,aperture)))
+            for placed in world.objects.values():
+                ob=moved.get(placed['id'],placed)
                 x,z=ob['at']
-                depth=c.depth((x,0,z))
+                depth=c.depth(ob.get('_world_origin',(x,0,z)))
                 if inside:
                     if ob['id']==inside.source['id']:
                         depth+=1000.
                     elif not placed_inside(x,z):
                         # Exterior stage is composited behind the sealed cabin walls.
                         depth+=2000.
-                host=bilik_host(x,z) if ob['kind'] not in (bilik.KIND,'tree','bamboo','house','stilt_house') else None
+                host=bilik_host(x,z) if ob['kind'] not in (*timber.HOUSES,'tree','bamboo','house') else None
+                if ob.get('_mount'):
+                    mount_host=ob['_host']
+                    if not timber.lamp_facing(mount_host,ob['_mount'],c):continue
+                    if not host and mount_host!=inside:
+                        # The wall pass owns the face; the bracket is proud of it.
+                        depth=min(depth,c.depth((mount_host.x,0,mount_host.z))-.012)
                 if host and host!=inside:
                     mask=glazing(host)
                     if mask is not None:objects.append((window_depth(host,depth),3,(ob,mask)))
@@ -99,8 +133,13 @@ class Renderer:
                         depth=min(depth,c.depth(host.point(0,host.floor,-host.hd)),
                                   c.depth((host.x,host.floor,host.z)))-.002
                     objects.append((depth,2,(prop,mode)))
+            stage={}
             for actor in shot['actors']:
                 if actor['id']==observer:continue
+                if ghost.is_ghost(self.cast[actor['id']]):
+                    show,fragment,alpha=ghost_stage.presentation(actor,t,self.project.get('script_gate')=='cinematic')
+                    if not show:continue
+                    if fragment is not None or alpha<1:stage[actor['id']]=(fragment,alpha)
                 (x,z),*_ = state(actor,t)
                 depth=c.depth((x,0,z))
                 if inside and not placed_inside(x,z):depth+=2000.
@@ -117,7 +156,7 @@ class Renderer:
             def mouth(actor):
                 return self.speech.sample(shot['id'],actor['id'],t) if self.speech else None
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
-                if kind==1:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img,mouth=mouth(v),elapsed=elapsed)
+                if kind==1:paint_actor(d,c,p,world,self.cast[v['id']],v,t,image=img,mouth=mouth(v),elapsed=elapsed,apparition=stage.get(v['id']),contacts=contacts.get(v['id']))
                 elif kind==2:
                     room_prop,mode=v
                     if mode=='plain':dressing_art.paint(d,c,p,room_prop)
@@ -132,15 +171,28 @@ class Renderer:
                     obj,mask=v
                     layer=img.copy();ld=ImageDraw.Draw(layer)
                     if kind==3:
-                        if custom and obj['kind']=='practical':
+                        if obj.get('_mount'):
+                            timber_art.lamp(layer,ld,c,p,obj)
+                        elif custom and obj['kind']=='practical':
                             rimba_look.lamp_halo(layer,c,p,obj,world.path_support(obj['at']))
                         world.paint_object(ld,c,p,obj,elapsed,wind)
                     elif kind==4:dressing_art.paint(ld,c,p,obj)
-                    else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj),elapsed=elapsed)
+                    else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj),elapsed=elapsed,apparition=stage.get(obj['id']),contacts=contacts.get(obj['id']))
                     img.paste(layer,(0,0),mask)
-                elif v['kind']==bilik.KIND:
+                elif kind==6:
+                    leaf,angle,press,mask=v
+                    if mask is None:door_art.paint(d,c,p,leaf,angle,press)
+                    else:
+                        layer=img.copy()
+                        door_art.paint(ImageDraw.Draw(layer),c,p,leaf,angle,press)
+                        img.paste(layer,(0,0),mask)
+                elif v['kind'] in timber.ENCLOSURES:
                     host=next(a for a in bilik_decks if a.source['id']==v['id'])
-                    bilik_art.paint(img,d,c,p,host,world.objects.values(),flashlight=flash)
+                    walkers=[(state(a,t)[0],self.cast[a['id']]['height']) for a in shot['actors']
+                             if a['id']!=observer and not ghost.is_ghost(self.cast[a['id']])]
+                    bilik_art.paint(img,d,c,p,host,world.objects.values(),flashlight=flash,walkers=walkers,door_angle=leaves.get(v['id'],(None,0))[0])
+                elif v.get('_mount'):
+                    timber_art.lamp(img,d,c,p,v)
                 else:
                     if custom and v['kind']=='practical':
                         ox,oz=v['at']
@@ -167,7 +219,7 @@ def run(cmd,cwd=None):
 def render_video(ep,plan,project,cast,worlds,treat,proxy=False):
     binaries('ffmpeg','ffprobe')
     from .speech import prepare
-    r=Renderer(project,cast,worlds,prepare(ep,project,cast,worlds,treat)); out=ep/'final';out.mkdir(exist_ok=True)
+    r=Renderer(project,cast,worlds,prepare(ep,project,cast,worlds,treat),treatment=treat); out=ep/'final';out.mkdir(exist_ok=True)
     fps=plan['fps']; w,h=(450,800) if proxy else (1080,1920)
     partial=out/('preview.video.mp4' if proxy else 'episode.video.mp4')
     target=out/('preview.mp4' if proxy else 'episode.mp4')
@@ -190,13 +242,14 @@ def render_video(ep,plan,project,cast,worlds,treat,proxy=False):
         process.wait();partial.unlink(missing_ok=True)
         raise
     try:
-        mix_external(ep,partial,target,treat.get('audio',[]),plan['frames']/fps)
+        mix_external(ep,partial,target,treat.get('audio',[]),plan['frames']/fps,
+                     sample_exact=bool(treat.get('continuity',{}).get('sounds')))
     finally:
         partial.unlink(missing_ok=True)
     srt(out/'captions.srt',plan,treat['shots'],project['captions']!='off')
     return target
 
-def mix_external(ep,video,target,cues,length):
+def mix_external(ep,video,target,cues,length,sample_exact=False):
     if not cues:
         video.replace(target);return
     inputs=[]; fx=[];labels=[]
@@ -218,7 +271,9 @@ def mix_external(ep,video,target,cues,length):
         chain=f'[{i}:a]atrim=start={trim:.6f}:duration={dur:.6f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={c.get("gain",-6):.2f}dB'
         if c.get('fade_in',0):chain+=f",afade=t=in:st=0:d={c['fade_in']:.6f}"
         if c.get('fade_out',0):chain+=f",afade=t=out:st={dur-c['fade_out']:.6f}:d={c['fade_out']:.6f}"
-        chain+=f",adelay={round(c['start']*1000)}:all=1[a{i}]"
+
+        delay=f"{round(c['start']*48000)}S" if sample_exact else str(round(c['start']*1000))
+        chain+=f",adelay={delay}:all=1[a{i}]"
         fx.append(chain);labels.append(f"[a{i}]")
     fx.append(''.join(labels)+f"amix=inputs={len(labels)}:normalize=0,alimiter=limit=0.90:level=0:latency=1,apad,atrim=duration={length:.6f}[mix]")
     tmp=target.with_name(target.stem+".mixing.mp4")

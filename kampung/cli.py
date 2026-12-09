@@ -10,22 +10,31 @@ from .model import episode,load,plan,compiled,write,private_file
 from .review import issues,write_report,zoom_audits
 from .render import Renderer,render_video,binaries,run
 from .style import ROOT,json_read
-from . import editorial,feedback,speech,pov,director,screenplay
+from . import editorial,feedback,speech,pov,director,screenplay,place,narrative
 from .dressing import inventory
 
-def init(ep):
+def init(ep,cinematic=False):
     ep.mkdir(parents=True,exist_ok=False)
     for f in (ROOT/'templates'/'empty').iterdir():
         if f.is_file():shutil.copyfile(f,ep/f.name)
     (ep/'audio').mkdir()
+    if cinematic:
+        path=ep/'project.json'
+        write(path,{**json_read(path),'script_gate':'cinematic'})
 
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
+        if cmd=='init':b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
         if cmd in ('brief','screenplay'):
             b.add_argument('--draft',action='store_true',help='Review story structure before any shots are bound')
+        if cmd=='narrative':
+            b.add_argument('--action',choices=('check','approve','export','repair'),default='check')
+            b.add_argument('--draft',action='store_true',help='Script-only review; no shots required')
+            b.add_argument('--apply',action='store_true',help='Apply only the enumerated safe caption spacing repairs')
+            b.add_argument('--by');b.add_argument('--note')
         if cmd=='render':b.add_argument('--proxy',action='store_true',help="Fast 450×800 review, never marketed as native master")
         if cmd in ('stills','storyboard'):b.add_argument('--native',action='store_true')
         if cmd in ('npc','ghost'):
@@ -69,12 +78,20 @@ def check_export(ep,compiled,project,decode):
     write(ep/'build'/'export_qc.json',data)
     return data
 
+
+def continuity_summary(project,worlds,treat,bound):
+    config=treat.get('continuity',{})
+    if not config:return None
+    from .hand_continuity import Track
+    return dict(props=Track(treat,project['fps'],worlds).report(),
+                cut_sound=bound[0].get('cut_sound',[]) if bound else [])
+
 def main(argv=None):
     args=build_parser().parse_args(argv)
     try:
         ep=episode(args.episode)
         if args.command=='init':
-            init(ep);print(ep);return 0
+            init(ep,args.cinematic);print(ep);return 0
         if args.command in ('demo','motion-demo'):
             if args.command=='motion-demo':
                 from examples.movement import demo
@@ -106,6 +123,20 @@ def main(argv=None):
                 print(build_sheet(ep,actor,pal))
             else:print(build(ep,actor,pal,args.compare))
             return 0
+        if args.command=='narrative':
+            src=screenplay.optional(ep)
+            if args.action=='repair':
+                out=narrative.repairs(ep,args.apply)
+            else:
+                out=narrative.report_for(ep,None if args.draft else load(ep),src)
+                if args.action=='approve':
+                    out=narrative.sign(ep,out,args.by,args.note)
+                if args.action=='export':
+                    blocked=[r for r in out['issues'] if r['severity']=='blocker']
+                    if blocked:raise ValueError('script gate blocked: '+narrative.first_error(blocked))
+                    out=narrative.export(ep,out)
+            print(json.dumps(out,ensure_ascii=False,indent=2))
+            return 2 if args.action=='check' and out.get('status')=='blocked' else 0
         if args.command=='screenplay' or (args.command=='brief' and args.draft):
             src=screenplay.optional(ep)
             if not src:raise ValueError('write screenplay.json first; see docs/storytelling-workbench.md')
@@ -151,10 +182,15 @@ def main(argv=None):
         ed=editorial.optional(ep)
         script=screenplay.optional(ep)
         evidence_report=None
+        script_binding=None
+        script_mode=narrative.enabled(ep,project)
         if script:
-            document,ed,frames,timed,warnings,seconds=screenplay.bind(script,*vals,speech.optional(ep))
+            script_binding=screenplay.bind(script,*vals,speech.optional(ep))
+            document,ed,frames,timed,warnings,seconds=script_binding
             evidence_report=screenplay.report(script,document,frames,timed,warnings,seconds,project['fps'])
             evidence_report['source_hash']=p['source_hash']
+        if script_mode and args.command in ('stills','storyboard','approve','render','validate'):
+            narrative.verify(ep,vals,script,script_binding)
         if args.command=='storyboard':
             if not ed:raise ValueError('storyboard needs editorial.json or screenplay.json; use stills for unplanned episodes')
             doc=editorial.storyboard(ep,ed,*vals,p,native=args.native,speech_track=speech.prepare(ep,*vals))
@@ -166,7 +202,7 @@ def main(argv=None):
                 note=feedback.learn(ep,p,args.beat,args.reviewer,args.category,args.problem,args.correction,args.reuse,args.issue)
             print(json.dumps(note,ensure_ascii=False,indent=2))
         elif args.command=='review':
-            w=issues(*vals)
+            w=issues(*vals,schedule=script_binding[3] if script_binding else None)
             track=speech.prepare(ep,*vals)
             sw,sr=track.checks(*vals)
             zw,zr=zoom_audits(*vals)
@@ -174,15 +210,20 @@ def main(argv=None):
             dw,dr=director.audit(*vals)
             w+=sw+zw+pw+dw
             if evidence_report:w+=evidence_report['warnings']
+            if script_mode:
+                nr=narrative.report_for(ep,vals,script,script_binding)
+                w.extend(dict(shot='script',code=q['code'],message=q['id']+': '+q['reason'])
+                         for q in nr['issues']+nr['review_issues'])
             if ed:
                 for e in editorial.evaluate(ed,*vals,p):
                     w += [dict(shot=e['shot'],code=q,message=f"{e['beat']}: {e['must_read']}") for q in e['issues']]
             a=ep/'build'/'approval.json'
             report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'],
-                                inventory(worlds),sr,zr,pr,dr,evidence_report)
+                                inventory(worlds),sr,zr,pr,dr,evidence_report,place.inventory(worlds),
+                                continuity=continuity_summary(project,worlds,treatment,script_binding))
             print(json.dumps(report,ensure_ascii=False,indent=2))
         elif args.command=='stills':
-            r=Renderer(project,cast,worlds,speech.prepare(ep,*vals));folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
+            r=Renderer(project,cast,worlds,speech.prepare(ep,*vals),treatment=treatment);folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
             for info,s in zip(p['timeline'],treatment['shots']):
                 for i,u in enumerate((.18,.55,.82)):
                     t=s['duration']*u

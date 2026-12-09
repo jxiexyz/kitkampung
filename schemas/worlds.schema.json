@@ -8,6 +8,139 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_-]{0,48}$"
       },
+      "setting": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "enum": [
+              "mountain",
+              "forest",
+              "home",
+              "village",
+              "custom"
+            ]
+          },
+          "landmark": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "minItems": 0,
+            "maxItems": 3,
+            "uniqueItems": true
+          },
+          "route": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true
+          },
+          "ridges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                },
+                "crest": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -200,
+                        "maximum": 200
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 80
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -200,
+                        "maximum": 200
+                      }
+                    ],
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 3,
+                  "maxItems": 30
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "id",
+                "crest"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "shelf": {
+            "type": "object",
+            "properties": {
+              "outline": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -150,
+                    "maximum": 150
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3,
+                "maxItems": 36,
+                "uniqueItems": true
+              },
+              "drop": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 45
+              },
+              "skirt": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            },
+            "required": [
+              "outline",
+              "drop"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "context",
+          "landmark"
+        ],
+        "additionalProperties": false
+      },
       "extent": {
         "type": "number",
         "minimum": 30,
@@ -321,6 +454,87 @@
           ]
         }
       },
+      "earth_material": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+          "contrast": {"type": "number", "minimum": 0, "maximum": 0.85},
+          "damp": {"type": "number", "minimum": 0, "maximum": 1},
+          "scale": {"type": "number", "minimum": 0.65, "maximum": 2.5},
+          "seed": {"type": "integer", "minimum": 0, "maximum": 65535}
+        }
+      },
+      "yard": {
+        "type": "object",
+        "properties": {
+          "building": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "sections": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "properties": {
+                "distance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 25
+                },
+                "half_width": {
+                  "type": "number",
+                  "minimum": 0.4,
+                  "maximum": 2.5
+                },
+                "offset": {
+                  "type": "number",
+                  "minimum": -3.5,
+                  "maximum": 3.5
+                },
+                "crown": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.6
+                },
+                "verge": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.9
+                },
+                "wing": {
+                  "type": "number",
+                  "minimum": 0.7,
+                  "maximum": 3.8
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "distance",
+                "half_width",
+                "crown",
+                "verge",
+                "wing"
+              ]
+            }
+          },
+          "trail": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "earth": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "building",
+          "sections"
+        ]
+      },
       "objects": {
         "type": "array",
         "items": {
@@ -343,7 +557,184 @@
                 "authored",
                 "stilt_house",
                 "bilik_house",
-                "practical"
+                "timber_house",
+                "practical",
+                "outcrop"
+              ]
+            },
+            "timber": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hinge": {
+                  "type": "object",
+                  "properties": {
+                    "side": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ]
+                    },
+                    "swing": {
+                      "enum": [
+                        "inward",
+                        "outward"
+                      ]
+                    },
+                    "initial": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 98
+                    },
+                    "handle_height": {
+                      "type": "number",
+                      "minimum": 0.81,
+                      "maximum": 1.24
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "side"
+                  ],
+                  "additionalProperties": false
+                },
+                "door": {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ]
+                },
+                "windows": {
+                  "type": "array",
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "side",
+                      "center",
+                      "width",
+                      "height",
+                      "sill"
+                    ],
+                    "properties": {
+                      "side": {
+                        "enum": [
+                          "front",
+                          "right",
+                          "back",
+                          "left"
+                        ]
+                      },
+                      "center": {
+                        "type": "number",
+                        "minimum": -5,
+                        "maximum": 5
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 0.3,
+                        "maximum": 1.8
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 0.33,
+                        "maximum": 1.4
+                      },
+                      "sill": {
+                        "type": "number",
+                        "minimum": 0.62,
+                        "maximum": 1.62
+                      },
+                      "state": {
+                        "enum": [
+                          "open",
+                          "shuttered"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "door_height": {
+                  "type": "number",
+                  "minimum": 1.87,
+                  "maximum": 2.5
+                },
+                "door_width": {
+                  "type": "number",
+                  "minimum": 0.84,
+                  "maximum": 1.6
+                },
+                "board_width": {
+                  "type": "number",
+                  "minimum": 0.15,
+                  "maximum": 0.39
+                },
+                "board_strength": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 1.0
+                },
+                "wall_direction": {
+                  "enum": [
+                    "vertical",
+                    "horizontal"
+                  ]
+                },
+                "floor_direction": {
+                  "enum": [
+                    "along",
+                    "across"
+                  ]
+                },
+                "trim": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                }
+              }
+            },
+            "mount": {
+              "type": "object",
+              "properties": {
+                "building": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                },
+                "side": {
+                  "enum": [
+                    "front",
+                    "back",
+                    "left",
+                    "right"
+                  ]
+                },
+                "center": {
+                  "type": "number",
+                  "minimum": -5,
+                  "maximum": 5
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0.6,
+                  "maximum": 3.2
+                },
+                "face": {
+                  "enum": [
+                    "outside",
+                    "inside"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "building",
+                "side",
+                "center",
+                "height",
+                "face"
               ]
             },
             "bilik": {
@@ -719,6 +1110,41 @@
               "if": {
                 "properties": {
                   "kind": {
+                    "const": "timber_house"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "timber"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "timber"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "mount"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "const": "practical"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
                     "const": "bilik_house"
                   }
                 }
@@ -760,7 +1186,8 @@
                     "enum": [
                       "chair",
                       "bench",
-                      "bed"
+                      "bed",
+                      "outcrop"
                     ]
                   }
                 }
@@ -814,7 +1241,7 @@
               "if": {
                 "properties": {
                   "kind": {
-                    "enum": ["stilt_house", "bilik_house"]
+                    "enum": ["stilt_house", "bilik_house", "timber_house"]
                   }
                 }
               },

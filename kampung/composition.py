@@ -55,7 +55,10 @@ def transform(world,o,pt,part=None,elapsed=0.):
         p=tuple(x+y for x,y in zip(g,pv))
     sc=o.get('scale',1.)
     x,y,z=rotate(*(q*sc for q in p),o.get('yaw',0.))
-    at=o['at'];base=world.path_support(at)+o.get('lift',0.)
+    at=o['at']
+    origin=o.get('_world_origin')
+    if origin is not None:return x+origin[0],y+origin[1],z+origin[2]
+    base=world.path_support(at)+o.get('lift',0.)
     return x+at[0],y+base,z+at[1]
 
 def anchor(world,o,part_id=None,elapsed=0.):

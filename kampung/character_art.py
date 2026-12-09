@@ -337,8 +337,11 @@ def speech_lips(tile,hf,scale,side,shape,skin,soft,ink,sw):
         tile.line([q(-.29,-lo*.52),q(.06,-lo*.65),q(.35,-lo*.47)],shade(skin,(140,77,71),.38),max(.45,sw*.42))
 
 
-def draw(image,c,p,world,design,actor,t,mouth=None):
+def draw(image,c,p,world,design,actor,t,mouth=None,contacts=None):
     m,event,age=joints(world,design,actor,t,c)
+    if contacts:
+        from .hand_continuity import assign
+        assign(m,m['height'],contacts)
     hip=c.point(m['hip']);chest=c.point(m['chest']);head=c.point(m['head'])
     if None in (hip,chest,head):return
     h=m['height'];scale=c.pixels(m['hip'])*h

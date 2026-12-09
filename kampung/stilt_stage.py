@@ -31,7 +31,7 @@ class Deck:
     @property
     def base(self):return self.edge-self.run
     @property
-    def doorway(self):return min(.52,self.hw*.41)
+    def doorway(self):return self.source.get('timber',{}).get('door_width',2*min(.52,self.hw*.41))*.5
     def point(self,x,y,z):
         cs,sn=math.cos(self.yaw),math.sin(self.yaw)
         return self.x+x*cs-z*sn,y,self.z+x*sn+z*cs
@@ -54,14 +54,14 @@ class Deck:
 
 def checks(objects):
     for o in objects:
-        if o['kind'] not in ('stilt_house','bilik_house'):continue
+        if o['kind'] not in ('stilt_house','bilik_house','timber_house'):continue
         d=Deck.from_obj(o)
         if not (1.9<=d.hw*2<=10.0 and 1.35<=d.hd*2<=9.5 and 1.92<=d.height<=4.2):
             raise ValueError(f"{o['id']}: invalid metric stilt-house width/depth/walls")
         if not (.10<=d.floor/d.steps<=.245 and .234<=d.run/d.steps<=.63 and .79<=d.sw<=d.hw*1.81):
             raise ValueError(f"{o['id']}: stair rise/tread/width incompatible with the platform")
         if d.sw*.5<d.doorway*.73:raise ValueError(f"{o['id']}: stairs must lead to the doorway")
-        if o['kind']=='bilik_house':
+        if o['kind'] in ('bilik_house','timber_house'):
             from .bilik import check_building
             check_building(d)
 

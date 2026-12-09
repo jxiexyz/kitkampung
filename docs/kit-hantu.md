@@ -69,3 +69,7 @@ Dukungan kamera: manual, target `direction` dan zoom optik head/chest mengikuti 
     python3 main.py render --episode batas_pelita --proxy
 
 Tonton proxy dan pakai alur `approve → render → validate --decode` untuk master 1080×1920. Lembar pembanding `rimba_day` / `rimba_night` tidak mengubah setting episode. Contoh orisinal senyap, bukan video yang diwajibkan sebagai template cerita.
+
+
+Untuk produksi cerita bergate, ikuti [staging hantu samar dan reveal](hantu-samar-dan-reveal.md).
+Blueprint ini memilih desain dan gerak; bukan alasan untuk menampilkan wajah pada awal film.

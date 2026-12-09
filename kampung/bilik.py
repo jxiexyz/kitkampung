@@ -35,9 +35,9 @@ def rectangle(deck,side,a,b,lo,hi):
     return [p(deck,side,a,lo),p(deck,side,b,lo),p(deck,side,b,hi),p(deck,side,a,hi)]
 
 def openings(deck):
-    data=deck.source['bilik']
-    result=[Opening('front',0.,deck.doorway*2,0.,min(1.89,deck.height-.15),
-                    data.get('door','open')=='open',True)]
+    data=deck.source.get('bilik',deck.source.get('timber'))
+    result=[Opening('front',0.,deck.doorway*2,0.,min(data.get('door_height',1.89),deck.height-.15),
+                    (data.get('door','open')=='open' or 'hinge' in data),True)]
     for w in data.get('windows',[]):
         result.append(Opening(w['side'],w['center'],w['width'],w['sill'],w['sill']+w['height'],
                        w.get('state','open')=='open'))
@@ -55,11 +55,11 @@ def enclosed(deck,x,z):
     return -deck.hw+1e-6<u<deck.hw-1e-6 and -deck.hd+1e-6<v<deck.hd-1e-6
 
 def check_building(deck):
-    if deck.source['kind']!=KIND:return
+    if deck.source['kind'] not in (KIND,'timber_house'):return
     used={}
     for hole in openings(deck):
         a,b=hole.spans; w=width(deck,hole.side)*.5
-        if a<-w+.15 or b>w-.15 or hole.top>deck.height-.13:
+        if a<-w+.15 or b>w-.15 or hole.top>deck.height-.13 or (hole.door and 'timber' in deck.source and deck.source['timber'].get('door_height',1.89)>deck.height-.15):
             raise ValueError(f"{deck.source['id']}: {hole.side} aperture hits a corner/roof beam")
         for other in used.get(hole.side,[]):
             c,d=other.spans
@@ -85,7 +85,7 @@ def _walk_through(a,side,u,height):
     return a.door and a.open and a.side==side and l+.155<=u<=r-.155 and height+.068<=a.top
 
 def check_shot(world,shot,cast):
-    for deck in (q for q in world.decks if q.source['kind']==KIND):
+    for deck in (q for q in world.decks if q.source['kind'] in (KIND,'timber_house')):
         apertures=openings(deck)
         label=f"{shot['id']}/{deck.source['id']}"
         for actor in shot['actors']:

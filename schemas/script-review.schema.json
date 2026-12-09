@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 680,
+      "pattern": "\\S"
+    },
+    "optional_note": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 140,
+      "pattern": "\\S"
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 96,
+      "pattern": "\\S"
+    },
+    "basis": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "criteria": {
+      "type": "object",
+      "properties": {
+        "hook": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "coherence": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "dialogue": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "character": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "vo": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "emotion": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "tension": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "reveal": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "visual": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "transitions": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "payoff": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "ending": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "culture": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "revise",
+                "not_applicable"
+              ]
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "notes": {
+              "$ref": "#/$defs/note"
+            }
+          },
+          "required": [
+            "status",
+            "basis",
+            "notes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hook",
+        "coherence",
+        "dialogue",
+        "character",
+        "vo",
+        "emotion",
+        "tension",
+        "reveal",
+        "visual",
+        "transitions",
+        "payoff",
+        "ending",
+        "culture"
+      ],
+      "additionalProperties": false
+    },
+    "readthrough": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cue": {
+            "$ref": "#/$defs/id"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "revise"
+            ]
+          },
+          "notes": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "required": [
+          "cue",
+          "status",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 460
+    }
+  },
+  "required": [
+    "schema_version",
+    "reviewer",
+    "basis",
+    "criteria",
+    "readthrough"
+  ],
+  "additionalProperties": false
+}

@@ -91,7 +91,7 @@ def bounds(points,c):
     if not xy:return None
     return min(x for x,y in xy),min(y for x,y in xy),max(x for x,y in xy),max(y for x,y in xy)
 
-def points_for(s,w,cast,t,absolute,target,c):
+def points_for(s,w,cast,t,absolute,target,c,moved=None,contacts=None):
     id=target['id']
     if target['kind']=='actor':
         a=next(a for a in s['actors'] if a['id']==id)
@@ -100,6 +100,13 @@ def points_for(s,w,cast,t,absolute,target,c):
             from .ghost import anchors
             q=anchors(w,cast[id],a,t,absolute)
             return q['head'],[(x-.115*h,q['base'][1],z),(x+.115*h,q['crown'][1],z)],act
+        if contacts and id in contacts:
+            from .character_art import joints
+            from .hand_continuity import assign
+            m,*_=joints(w,cast[id],a,t,c)
+            assign(m,h,contacts[id])
+            rp=[*m['hands'],*m['feet'],m['hip'],m['head']]
+            return m['head'],rp,act
         if act in MOTIONS:
             m=pose(w,cast[id],a,t,c)
             rp=[*m['hands'],*m['feet'],m['hip'],m['head']]
@@ -108,13 +115,17 @@ def points_for(s,w,cast,t,absolute,target,c):
             return m['head'],rp,act
         return (x,y+h*.58,z),[(x-.115*h,y,z),(x+.115*h,y+h,z)],act
     if target['kind']=='prop':
-        o=w.objects[id];x,z=o['at'];y=w.path_support(o['at'])
+        o=(moved or {}).get(id,w.objects[id]);x,z=o['at'];y=w.path_support(o['at'])
         if o['kind']=='authored':
             if target.get('part'):
                 ps=[p for p in o['parts'] if p['id']==target['part']]
             else:ps=o['parts']
             pts=[transform(w,o,q,p,absolute) for p in ps for q in source_points(p)]
             return anchor(w,o,target.get('part'),absolute),pts,None
+        if o.get('_mount'):
+            from .timber import lamp_point
+            return o['_world_origin'], [lamp_point(o['_host'],o['_mount'],u,h,a)
+                    for u in (-.08,.08) for h in (-.074,.18) for a in (.021,.32)], None
         if o['kind']=='bell':
             a=w.bell_tip(o,absolute);x,y,z=a
             return a,[(x-.11,y-.1,z),(x+.11,y+.10,z)],None
@@ -128,6 +139,8 @@ def evaluate(data,project,cast,worlds,treat,compiled):
     """Review actual bound camera/rig state. No semantic or occlusion claims."""
     ws={k:World(w) for k,w in worlds.items()}
     shots={s['id']:s for s in treat['shots']}
+    from .hand_continuity import Track
+    track=Track(treat,project['fps'],worlds) if treat.get('continuity',{}).get('props') else None
     evidence=[]
     for b in data['beats']:
         e=b['evidence']; s=shots[e['shot']]
@@ -138,7 +151,8 @@ def evaluate(data,project,cast,worlds,treat,compiled):
         for t in times:
             t=min(t,s['duration']-.000001);target=e['target'];w=ws[s['world']]
             c=shot_view(1080,1920,s,t,w,cast,abs_start+t)
-            a,pp,act=points_for(s,w,cast,t,abs_start+t,target,c)
+            moved,held=track.sample(w,s,abs_start+t) if track else ({},{})
+            a,pp,act=points_for(s,w,cast,t,abs_start+t,target,c,moved,held)
             point=c.point(a) if a else None
             bbox=bounds(pp,c)
             size=(max(bbox[2]-bbox[0],bbox[3]-bbox[1])/1920 if bbox else None)
@@ -162,7 +176,7 @@ def evaluate(data,project,cast,worlds,treat,compiled):
 def storyboard(ep,data,project,cast,worlds,treat,compiled,native=False,speech_track=None):
     from .model import write
     from .render import Renderer
-    engine=Renderer(project,cast,worlds,speech_track)
+    engine=Renderer(project,cast,worlds,speech_track,treatment=treat)
     folder=ep/'build'/'storyboard'
     folder.mkdir(parents=True,exist_ok=True)
     evidence=evaluate(data,project,cast,worlds,treat,compiled)

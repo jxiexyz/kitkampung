@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import math
 from .camera import Camera
-from . import bilik,facing
+from . import bilik,facing,timber
 from .motion import ease,clamp
 
 def viewer(shot):
@@ -44,24 +44,27 @@ def _stage(c,u,v,z):
 
 def wall_point(world,beam):
     house=next((d for d in world.decks if d.source['id']==beam['building']),None)
-    if not house or house.source['kind']!=bilik.KIND:
-        raise ValueError('POV flashlight needs a known bilik_house wall receiver')
+    if not house or house.source['kind'] not in timber.ENCLOSURES:
+        raise ValueError('POV flashlight needs a known bilik_house or timber_house wall receiver')
     u,y=beam['at']; side=beam['side'];w=bilik.width(house,side)*.5
     if not (-w+.12<u<w-.12 and .12<y<house.height-.12):
-        raise ValueError('POV flashlight center is outside the physical bamboo wall')
+        raise ValueError('POV flashlight center is outside the physical room wall')
     if any(h.open and h.side==side and h.contains(u,y,-.09) for h in bilik.openings(house)):
         raise ValueError('POV flashlight aims into an opening, not at a solid wall panel')
     return house,bilik.p(house,side,u,y)
 
-def solid_between(world,eye,target):
+def solid_between(world,eye,target,leaves=None):
     # Ignore the final few centimetres: the selected receiver is a wall surface, not a blocker.
     dist=math.dist(eye,target)
     if dist<.045:return None
     q=[a+(b-a)*.043/dist for a,b in zip(target,eye)]
+    if leaves:
+        for id,(angle,_) in leaves.items():
+            if world.doors[id].blocks(angle,eye,q):return id+'/leaf'
     for house in world.decks:
         for side,u,y in bilik.crossings(house,eye,q):
             if not .015<y<house.height-.03:continue
-            if house.source['kind']==bilik.KIND:
+            if house.source['kind'] in timber.ENCLOSURES:
                 if any(a.open and a.side==side and a.contains(u,y,.014) for a in bilik.openings(house)):continue
             elif side=='front' and abs(u)<house.doorway-.021 and y<min(1.89,house.height-.15)-.02:
                 continue
@@ -118,12 +121,12 @@ def hands(shot,c,t,world):
         holds.append(Hold(h['side'],item,h,(x,y,z),origin,aim,a,c))
     return sorted(holds,key=lambda q:q.center[2],reverse=True)
 
-def lights(holds,world):
+def lights(holds,world,leaves=None):
     out=[]
     for h in holds:
         if not h.aim or h.visible<.01:continue
         spec=h.hand['beam']
-        if solid_between(world,h.origin,h.aim):continue
+        if solid_between(world,h.origin,h.aim,leaves):continue
         # No temporal noise; brightness follows only the smooth raised grip.
         out.append(dict(spec,strength=spec['strength']*h.visible))
     return out

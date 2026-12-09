@@ -19,14 +19,14 @@ def state(actor,t):
     phase=distance(actor['path'],t)/stride
     return at, a['face'],a['act'],t-a['t'],phase,amp
 
-def paint_actor(d,c,p,world,design,actor,t,image=None,mouth=None,elapsed=None):
+def paint_actor(d,c,p,world,design,actor,t,image=None,mouth=None,elapsed=None,apparition=None,contacts=None):
     if design.get("rig")=="apparition" and image is not None:
         from .ghost_art import draw
-        draw(image,c,p,world,design,actor,t,elapsed)
+        draw(image,c,p,world,design,actor,t,elapsed,apparition=apparition)
         return
     if design.get('rig')=='illustrated' and image is not None:
         from .character_art import draw
-        draw(image,c,p,world,design,actor,t,mouth=mouth)
+        draw(image,c,p,world,design,actor,t,mouth=mouth,contacts=contacts)
         return
     at,view,act,rel,phase,amp=state(actor,t)
     if act in MOTIONS or terrain_motion.want(actor,t):

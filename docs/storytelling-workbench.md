@@ -79,3 +79,10 @@ Repeat with a new ID and `--kind drama` for the family drama. *Simpul di Palang*
 - **1–6, 13–17**: genre/structure/hook libraries, authored theme/choice/change, physical chronology, character identity and state, cause-linked questions/clues and bounded ambiguity. No automatic storytelling, factual verification, aesthetic rank, or guarantee of retention/“scariness”.
 - **7–12, 19–20**: clean text vs separate performance/action and provenance, timed lines and pause estimates, screen frames, imported external voice/FX placement, optional existing visemes, caption checks, and duration totals. Runtime counts authored cues; not auto-transcription, acting direction synthesis, or audio understanding.
 - **18, 21–24**: actual scene/shot bindings, evidence via real camera/runtime, review and revisions, validated report exports, existing feedback/approval mechanisms, tests, draft template and two end-to-end examples. Manual author notes and culturally specific behavior are not reinterpreted by a model.
+
+
+For a new story production, start with `init --cinematic` and the
+[Cinematic narrative and script gate](cinematic-narrative-gate.md). The gate
+adds scene intent, channel choices, reveal/placement checks, an explicit
+read-through and external voice exports to this same screenplay source;
+do not invent a second set of scenes or lines.

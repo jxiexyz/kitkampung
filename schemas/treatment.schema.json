@@ -2,6 +2,158 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "doors": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "properties": {
+          "world": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "building": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "shot": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "t": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "shot",
+                    "t"
+                  ],
+                  "additionalProperties": false
+                },
+                "end": {
+                  "type": "object",
+                  "properties": {
+                    "shot": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "t": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "shot",
+                    "t"
+                  ],
+                  "additionalProperties": false
+                },
+                "angle": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 98
+                },
+                "by": {
+                  "type": "object",
+                  "properties": {
+                    "actor": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "hand": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ]
+                    },
+                    "face": {
+                      "enum": [
+                        "inside",
+                        "outside"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "actor",
+                    "hand",
+                    "face"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "angle"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "world",
+          "building",
+          "actions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entrances": {
+      "type": "array",
+      "maxItems": 18,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actor",
+          "building",
+          "shot",
+          "next",
+          "arrival"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "building": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "shot": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "next": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          },
+          "arrival": {
+            "enum": [
+              "porch",
+              "room"
+            ]
+          },
+          "practical": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+          }
+        }
+      }
+    },
     "shots": {
       "type": "array",
       "items": {
@@ -451,6 +603,46 @@
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_-]{0,48}$"
                 },
+                "apparition": {
+                  "type": "object",
+                  "required": [
+                    "stage"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "stage": {
+                      "enum": [
+                        "hidden",
+                        "glimpse",
+                        "reveal"
+                      ]
+                    },
+                    "start": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 720
+                    },
+                    "end": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 720
+                    },
+                    "fragment": {
+                      "enum": [
+                        "edge_left",
+                        "edge_right",
+                        "hem",
+                        "distant"
+                      ]
+                    },
+                    "entry": {
+                      "enum": [
+                        "cut",
+                        "emerge"
+                      ]
+                    }
+                  }
+                },
                 "path": {
                   "type": "array",
                   "items": {
@@ -708,6 +900,301 @@
       },
       "minItems": 1,
       "maxItems": 70
+    },
+    "continuity": {
+      "type": "object",
+      "properties": {
+        "props": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "world": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+              },
+              "prop": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "shot": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "t": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 720
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -150,
+                        "maximum": 150
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "holder": {
+                      "type": "object",
+                      "properties": {
+                        "actor": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        },
+                        "hand": {
+                          "enum": [
+                            "left",
+                            "right"
+                          ]
+                        },
+                        "grip": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        }
+                      },
+                      "required": [
+                        "actor",
+                        "hand",
+                        "grip"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "rest": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "ground",
+                            "box"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        },
+                        "part": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "ease": {
+                      "enum": [
+                        "linear",
+                        "smooth"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "shot",
+                    "t",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 80
+              },
+              "grips": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -5,
+                        "maximum": 5
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 8
+              }
+            },
+            "required": [
+              "world",
+              "prop",
+              "keys",
+              "grips"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "sounds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+              },
+              "audio_cue": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 47
+              },
+              "across": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "actor",
+                      "prop",
+                      "world"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                  },
+                  "world": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "hearing": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "actor": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                    },
+                    "as_source": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "actor",
+                            "prop",
+                            "world"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        },
+                        "world": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reaction": {
+                      "type": "object",
+                      "properties": {
+                        "shot": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                        },
+                        "t": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        }
+                      },
+                      "required": [
+                        "shot",
+                        "t"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "actor",
+                    "reaction"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 10
+              },
+              "reveal": {
+                "type": "object",
+                "properties": {
+                  "fact": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                  },
+                  "beat": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                  }
+                },
+                "required": [
+                  "fact",
+                  "beat"
+                ],
+                "additionalProperties": false
+              },
+              "intent": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 640,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "id",
+              "audio_cue",
+              "across",
+              "source",
+              "hearing",
+              "reveal",
+              "intent"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 24
+        }
+      },
+      "required": [],
+      "additionalProperties": false
     },
     "audio": {
       "type": "array",

@@ -147,9 +147,9 @@ def _near_existing(prop,world,host):
             w=h=.31 if k=='tree' else .24
             if prop.context!='forest':continue
             mn,mx=y0,y0+o['height']
-        elif k in ('stilt_house','bilik_house','house'):
+        elif k in ('stilt_house','bilik_house','timber_house','house'):
             details=o.get('dimensions',[3.5,2.6,2.45])
-            deck=Deck.from_obj(o) if k in ('stilt_house','bilik_house') else None
+            deck=Deck.from_obj(o) if k in ('stilt_house','bilik_house','timber_house') else None
             w,h=details[0]/2,details[1]/2
             mn,mx=0.,o.get('elevation',o.get('rise',.15))+details[2]
             if deck:
@@ -299,14 +299,14 @@ def visibility(prop,c,inside):
     if host is None:return 'plain'
     if prop.context=='room':
         if inside and inside.source['id']==host.source['id']:return 'plain'
-        if host.source['kind']=='bilik_house':return 'apertures'
+        if host.source['kind'] in ('bilik_house','timber_house'):return 'apertures'
         eye=host.inverse(c.eye[0],c.eye[2])
         return 'door' if eye[1]<-host.hd-.02 else None
     # The front porch is hidden by the back wall if the sight line crosses the cabin.
     a=host.inverse(c.eye[0],c.eye[2]); b=host.inverse(prop.position[0],prop.position[2])
     if _rect_hit(a,b,[(-host.hw+.027,host.hw-.027),(-host.hd+.027,host.hd-.027)]):
         if not inside or inside.source['id']!=host.source['id']:return None
-        if host.source['kind']=='bilik_house' and host.source['bilik'].get('door','open')!='open':return None
+        if host.source['kind'] in ('bilik_house','timber_house') and host.source.get('bilik',host.source.get('timber')).get('door','open')!='open':return None
         return 'door'
     return 'plain'
 

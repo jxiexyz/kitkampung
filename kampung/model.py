@@ -15,7 +15,8 @@ from .facing import check_actor as check_facing
 from .world import World
 from .dressing import check_shot as check_dressing
 from .bilik import check_shot as check_bilik
-from . import ghost
+from . import timber
+from . import ghost, place, ghost_stage
 
 FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
 def write(path, value):
@@ -46,7 +47,7 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
-    for name in ('editorial.json','dialogue.json','screenplay.json'):
+    for name in ('editorial.json','dialogue.json','screenplay.json','narrative.json','script-review.json'):
         opt=ep/name
         if opt.exists() or opt.is_symlink():
             h.update(name.encode()+b"\0"+private_file(ep,name).read_bytes()+b"\0")
@@ -76,12 +77,17 @@ def load(ep):
     if not (ep/"story.md").read_text(encoding='utf-8').strip():
         raise ValueError("story.md is empty")
     project,cast,worlds,treat=vals
+    if any('apparition' in a for s in treat['shots'] for a in s['actors']):
+        from .narrative import enabled
+        if not enabled(ep,project):
+            raise ValueError('authored apparition staging requires the cinematic script gate')
     check_overlays(cast)
     cast=ids(cast,'cast'); worlds=ids(worlds,'worlds')
     facing_worlds={}
     bilik_worlds=set()
     for w in worlds.values():
         furniture(w)
+        place.check(w)
         check_objects(w.get('objects',[]))
         check_stilt(w.get('objects',[]))
         from .pov import portable
@@ -91,8 +97,8 @@ def load(ep):
             (a,b),(c,d)=f['bounds'];sx,sz=f.get('spacing',[.42,.58])
             if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
                 raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
-        if any(o['kind']=='bilik_house' for o in w.get('objects',[])):bilik_worlds.add(w['id'])
-        if w.get('dressing') or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
+        if any(o['kind'] in timber.ENCLOSURES for o in w.get('objects',[])):bilik_worlds.add(w['id'])
+        if w.get('dressing') or w.get('yard') or any('mount' in o for o in w.get('objects',[])) or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
     ids(treat['shots'],'shots')
     zoom_elapsed=0.
     for s in treat['shots']:
@@ -117,6 +123,7 @@ def load(ep):
             for b in a['acting']:
                 if b.get('target') and (b['target'] not in {*aitems,*objects} or b['target']==a['id']):
                     raise ValueError(f"{s['id']}: invalid target {b['target']}")
+            ghost_stage.check(s,a,cast[a['id']],project['fps'])
             if ghost.is_ghost(cast[a['id']]):
                 if w not in facing_worlds:facing_worlds[w]=World(location)
                 ghost.verify(s,a,cast[a['id']],facing_worlds[w],project['fps'])
@@ -127,8 +134,13 @@ def load(ep):
                 i['act']=='turn' or {'glance','turn_to','turn_seconds'}.intersection(i) for i in a['acting']):
                 if w not in facing_worlds:facing_worlds[w]=World(location)
                 check_facing(s,a,cast[a['id']],facing_worlds[w])
+        if location.get('setting') or any(o['kind']=='outcrop' for o in objects.values()):
+            if w not in facing_worlds:facing_worlds[w]=World(location)
+            place.validate_shot(facing_worlds[w],s)
         if location.get('dressing'):check_dressing(facing_worlds[w],s,cast)
-        if w in bilik_worlds:check_bilik(facing_worlds[w],s,cast)
+        if w in bilik_worlds:
+            check_bilik(facing_worlds[w],s,cast)
+            timber.shot_checks(facing_worlds[w],s)
         if 'zoom' in s:
             from .zoom import verify
             if w not in facing_worlds:facing_worlds[w]=World(location)
@@ -150,6 +162,9 @@ def load(ep):
                     raise ValueError(f"{s['id']}: word times must increase and sit inside cue")
                 if " ".join(b['text'] for b in cap['words'])!=" ".join(cap['text'].split()):
                     raise ValueError(f"{s['id']}: timed words must reproduce exact clean caption text")
+    timber.entrance_checks(treat,facing_worlds,cast,project['fps'])
+    from .door import verify as verify_door
+    verify_door(project,cast,treat,facing_worlds,worlds)
     seconds=sum(round(s['duration']*project['fps']) for s in treat['shots'])/project['fps']
     for b in treat.get('audio',[]):
         private_file(ep,b['file'])
@@ -165,9 +180,18 @@ def load(ep):
     verify(words,project,cast,treat)
     from . import screenplay
     script=screenplay.optional(ep)
+    continuity=treat.get('continuity',{})
+    if continuity.get('sounds') and script is None:
+        raise ValueError('cut sound story events need screenplay.json for knowledge and reveal checks')
+    if continuity.get('props'):
+        from .hand_continuity import verify as verify_contacts
+        verify_contacts(project,cast,worlds,treat)
     if script:
         if ed:raise ValueError("choose screenplay.json or legacy editorial.json as the sole editorial source")
-        screenplay.bind(script,project,cast,worlds,treat,words)
+        compiled_story=screenplay.bind(script,project,cast,worlds,treat,words)
+        if continuity.get('sounds') or any(x.get('end_shot') for x in compiled_story[3]):
+            from .cut_sound import verify_takes
+            verify_takes(ep,treat,compiled_story[3])
     return project,cast,worlds,treat
 
 def plan(ep):

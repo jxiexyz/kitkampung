@@ -1,12 +1,12 @@
 """Clean illustrated apparition planes. No pixel noise, bloom, gore, or eye glow."""
 import math
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageChops
 from . import facing, ghost, rimba_look
 from .style import colour, tint
 from .motion import clamp
 
 
-def draw(image, camera, pal, world, art, actor, t, elapsed):
+def draw(image, camera, pal, world, art, actor, t, elapsed, apparition=None):
     if elapsed is None:elapsed=t
     a=ghost.anchors(world,art,actor,t,elapsed)
     root=camera.point(a['base'])
@@ -56,7 +56,7 @@ def draw(image, camera, pal, world, art, actor, t, elapsed):
                width=max(1,round(ss*scale*thick)),joint='curve')
     def oval(u,v,rx,ry,col):
         d.ellipse((*coord(u-rx,v+ry),*coord(u+rx,v-ry)),fill=col)
-    if ground:
+    if ground and not (apparition and apparition[0]):
         v=(y-ground[1])/scale
         rise=clamp(a['rise']/.46)
         oval(.014,v,.121*(1+rise*.20),.009,(*ink,round(71-38*rise)))
@@ -228,4 +228,39 @@ def draw(image, camera, pal, world, art, actor, t, elapsed):
                   (hx+sg*head_width*.82+wave*.45,.771),(hx+sg*head_width*.71+wave*.62,.714)],
                  tint(hair,cloth,.18),.0030)
     tile=tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS)
+    if apparition:
+        fragment,gain=apparition
+        alpha=tile.getchannel('A')
+        if fragment:
+            alpha=fragment_mask(alpha,fragment)
+            # This is the actual morphed outline; its color is uniform, so eyes,
+            # cloth folds, and face are unavailable at every framing distance.
+            shade=tint(haze,(111,117,126),.29) if pal.get('night') else tint(haze,ink,.48)
+            tile=Image.new('RGBA',tile.size,(*shade,255))
+        if gain<1:
+            alpha=alpha.point([round(v*gain) for v in range(256)])
+        tile.putalpha(alpha)
     image.paste(tile,(x0,y0),tile)
+
+
+def fragment_mask(alpha, mode):
+    if mode=='distant':
+        return alpha
+    box=alpha.getbbox()
+    if box is None:return alpha
+    x0,y0,x1,y1=box
+    w,h=alpha.size
+    if mode=='hem':
+        trace=Image.new('L',(1,h))
+        start=y0+(y1-y0)*.65; soft=max(1.,(y1-y0)*.10)
+        trace.putdata([round(255*clamp((j-start)/soft)) for j in range(h)])
+        gate=trace.resize((w,h),Image.Resampling.NEAREST)
+    else:
+        trace=Image.new('L',(w,1))
+        extent=x1-x0
+        soft=max(1.,extent*.13)
+        boundary=x0+extent*(.48 if mode=='edge_left' else .52)
+        trace.putdata([round(255*clamp((boundary-j if mode=='edge_left' else j-boundary)/soft))
+                       for j in range(w)])
+        gate=trace.resize((w,h),Image.Resampling.NEAREST)
+    return ImageChops.multiply(alpha,gate)

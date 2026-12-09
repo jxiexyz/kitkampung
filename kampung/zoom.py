@@ -28,8 +28,8 @@ def _prop(world,o,target,elapsed):
     k=o['kind'];x,z=o['at'];y=world.path_support(o['at'])
     if k=='authored':return anchor(world,o,target.get('part'),elapsed)
     if k=='bell':return world.bell_tip(o,elapsed)
-    if k=='practical':return x,y+o['height'],z
-    if k in ('stilt_house',bilik.KIND):
+    if k=='practical':return o.get('_world_origin',(x,y+o['height'],z))
+    if k in ('stilt_house',bilik.KIND,'timber_house'):
         d=next(deck for deck in world.decks if deck.source['id']==o['id'])
         return d.point(0,d.floor+.55*d.height,-d.hd)
     if k=='house':return x,o.get('rise',.15)+.49*o.get('dimensions',[3.5,2.6,2.45])[2],z
@@ -132,7 +132,7 @@ def _focus_points(shot,world,cast,z,c,t,elapsed,aim):
         parts=[p for p in o['parts'] if p['id']==target['part']] if target.get('part') else o['parts']
         return aim,[transform(world,o,a,p,elapsed) for p in parts for a in source_points(p)]
     h=o.get('height',.7); x,y,z0=aim
-    if o['kind'] in ('house','stilt_house',bilik.KIND):
+    if o['kind'] in ('house','stilt_house',bilik.KIND,'timber_house'):
         h=o.get('dimensions',(3.5,2.6,2.4))[2]*.70
     radius=.11 if o['kind'] in ('bell','practical') else min(.85,.38*h)
     dx,dz,_=c.basis

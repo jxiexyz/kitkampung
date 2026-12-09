@@ -347,14 +347,24 @@ def bind(src,project,cast,worlds,treat,dialogue):
             continue
         if not q or not play:
             fail('CUE_BINDING',ident,'give performed/captioned lines a shot time and explicit timing_only or external_vo playback')
-        sk=q['shot']
+        sk=q['shot']; end_shot=q.get('end_shot',sk); end_clip=shots.get(end_shot)
         if mapping.get(sk)!=where['id'] or shots[sk]['type']=='black':
-            fail('CUE_SCENE',ident,'schedule line in a visible shot in its own scene')
+            fail('CUE_SCENE',ident,'start the line in a visible shot in its own scene')
+        if not end_clip or expected.index(end_shot)<expected.index(sk) or ('end_shot' in q and end_shot==sk):
+            fail('CUE_END_SHOT',ident,'end_shot must be a specific later shot, or omit it for ordinary single-shot timing')
         a,b=_line_range(x)
         aidx,bidx=frame_at(a,fps),frame_at(b,fps)
-        if not 0<=a<b<=ns[sk]/fps+1.e-7 or bidx-aidx<3:
-            fail('CUE_TIME',ident,'line must last at least three exported frames and fit inside its shot')
-        aabs,babs=round(start[sk]*fps)+aidx,round(start[sk]*fps)+bidx
+        aabs,babs=round(start[sk]*fps)+aidx,round(start[end_shot]*fps)+bidx
+        if not (0<=a<ns[sk]/fps-1.e-7 and 0<b<=ns[end_shot]/fps+1.e-7 and
+                aidx<ns[sk] and babs-aabs>=3 and (end_shot==sk or bidx>0)):
+            fail('CUE_TIME',ident,'line needs at least three frames in its actual edit interval; start and end are local to their shots')
+        slices=[]
+        for visited in expected[expected.index(sk):expected.index(end_shot)+1]:
+            base=round(start[visited]*fps)
+            lo,hi=max(aabs,base),min(babs,base+ns[visited])
+            if lo<hi:slices.append((visited,lo-base,hi-base,lo,hi))
+        if end_shot!=sk and play['kind']!='external_vo':
+            fail('CUE_CROSSCUT_RECORDING',ident,'a performed line spanning cuts needs one real external recording row')
         # When a line carries a new fact, never show or speak that fact before the
         # declared evidence cut. Authors can schedule proof at the start of a line.
         for f in x.get('asserts',[]):
@@ -364,24 +374,32 @@ def bind(src,project,cast,worlds,treat,dialogue):
         proof=bframes[x['beat']]['frame']
         if st['beats'][x['beat']]['channel']==x['channel'] and (aabs>proof+max(1,round(.7*fps)) or babs<proof-max(1,round(.7*fps))):
             warnings.append(warn('LINE_EVIDENCE_GAP',sk,ident,'Line and intended visual proof are separated; inspect whether that delay is motivated.'))
-        cindex=None
+        cindex=None; caption_spans=[]
         if x['display']=='caption':
-            match=[i for i,c in enumerate(shots[sk].get('captions',[])) if _same_words(c['text'],x['text'])
-                  and (frame_at(c['start'],fps),frame_at(c['end'],fps))==(aidx,bidx)]
-            if len(match)!=1 or (sk,match[0]) in used:
-                fail('CAPTION_CONFLICT',ident,'one exact caption with matching words and exported interval must exist in this shot (no performance directions)')
-            cindex=match[0];used[(sk,cindex)]=ident
+            for visited,lo,hi,absolute_a,absolute_b in slices:
+                match=[i for i,c in enumerate(shots[visited].get('captions',[])) if _same_words(c['text'],x['text'])
+                       and (frame_at(c['start'],fps),frame_at(c['end'],fps))==(lo,hi)]
+                if len(match)!=1 or (visited,match[0]) in used:
+                    fail('CAPTION_CONFLICT',ident,f'write one exact matching caption slice in {visited}, covering only that shot’s share of this cue')
+                j=match[0]
+                if end_shot!=sk and shots[visited]['captions'][j].get('words'):
+                    fail('CAPTION_CROSSCUT_WORDS',ident,'use plain held text for this cross-cut line; word highlighting cannot restart at each cut')
+                used[(visited,j)]=ident
+                caption_spans.append(dict(shot=visited,index=j,first_frame=absolute_a,end_frame_exclusive=absolute_b))
+                if cindex is None:cindex=j
         audio=play.get('audio_cue'); manual=play.get('viseme_line')
         outside=play['kind']=='external_vo'
         if outside:
             if audio is None or audio>=len(clips) or clips[audio]['role']!='vo':
                 fail('VO_BINDING',ident,'reference a real local audio row with role vo')
             clip=clips[audio]; earliest=clip['start']; latest=earliest+clip.get('duration',duration-earliest)
-            if start[sk]+a<earliest-1.e-7 or start[sk]+b>latest+1.e-7:
+            if start[sk]+a<earliest-1.e-7 or start[end_shot]+b>latest+1.e-7:
                 fail('VO_TIMING',ident,'line must sit inside the imported VO clip after trims and episode placement')
         elif audio is not None:
             fail('VO_BINDING',ident,'timing_only never takes an audio file')
         if manual:
+            if end_shot!=sk:
+                fail('VISEME_CROSSCUT',ident,'a bridge cue cannot reuse one shot-local viseme row; use an offscreen/narrator bridge or split spoken performance as needed')
             row=dialogue.get(manual)
             if not row or x['channel']!='dialogue' or row['speaker']!=x['speaker'] or row['shot']!=sk or not _same_words(row['text'],x['text']) or (
                 frame_at(row['start'],fps),frame_at(row['end'],fps))!=(aidx,bidx):
@@ -389,7 +407,7 @@ def bind(src,project,cast,worlds,treat,dialogue):
             if row['source']!=play['kind'] or outside and row.get('audio_cue')!=audio:
                 fail('VISEME_CONFLICT',ident,'mouth and screenplay must reference the same external take or silent timing mode')
         d=x['delivery']; words=len(WORD.findall(x['text']))
-        rate=words/(b-a); lo,hi=PACE[d['pace']]
+        rate=words/((babs-aabs)/fps); lo,hi=PACE[d['pace']]
         if rate>hi+.3 and words>=4:
             warnings.append(warn('READ_ALOUD_PACE',sk,ident,f'About {rate:.1f} words/s under this duration. Read aloud or retime; this is only a speech estimate.'))
         if not outside and x['display']=='audio_only':
@@ -398,6 +416,9 @@ def bind(src,project,cast,worlds,treat,dialogue):
                  text=x['text'],first_frame=aabs,end_frame_exclusive=babs,display=x['display'],
                  seconds=[round(aabs/fps,4),round(babs/fps,4)],playback=play['kind'],
                  caption_index=cindex,audio_cue=audio,viseme_line=manual)
+        row['shot_spans']=[dict(shot=sk,first_frame=lo,end_frame_exclusive=hi) for sk,_,_,lo,hi in slices]
+        row['caption_spans']=caption_spans
+        if end_shot!=sk:row['end_shot']=end_shot
         schedules.append(row);by_id[ident]=row
     for i,(key,sk) in enumerate(enumerate(expected)):
         s=shots[sk]
@@ -442,6 +463,9 @@ def bind(src,project,cast,worlds,treat,dialogue):
         warnings.append(warn('TARGET_DURATION',expected[-1],'brief',f'Assembled edit is {duration:.1f} s against {target:.1f} s; cut a repetition, restore a needed reaction, or update the brief.'))
     if q_shots and min(bframes[k]['frame'] for k,b in st['beats'].items() if b.get('opens'))>3*fps and src['brief']['hook'] not in ('foreshadow','emotion'):
         warnings.append(warn('OPENING_PATIENCE',expected[0],'brief','The question opens after 3 s; confirm the opening image/sound still earns attention. Not a fixed cut rule.'))
+    if treat.get('continuity',{}).get('sounds'):
+        from .cut_sound import audit
+        st['cut_sound']=audit(treat,fps,worlds,cast,st,bframes,schedules)
     return st,dict(beats=evidence,tags=src['brief']['tags']),bframes,schedules,warnings,duration
 
 
@@ -484,6 +508,7 @@ def report(src, st, clock=None, schedule=None, warns=None, seconds=None, fps=Non
                 remaining_picture_seconds=round(seconds-spoken,4),fps=fps,
                 note='Counts cue coverage of the edit, not speech detection. Other time includes visual action, holds, SFX and silence.'),
             warnings=warns)
+        if st.get('cut_sound'):answer['cut_sound']=st['cut_sound']
     return answer
 
 

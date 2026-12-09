@@ -11,22 +11,34 @@ from .composition import anchor
 from .terrain_motion import entries_through_walls
 from .facing import wrap
 from .dressing import concern as dressing_concern
-from . import ghost
+from . import ghost, place
 
-def issues(project,cast,worlds,treat):
+def issues(project,cast,worlds,treat,schedule=None):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
     shots=treat['shots']
+    from .hand_continuity import Track
+    track=Track(treat,project['fps'],worlds) if treat.get('continuity',{}).get('props') else None
+    caption_bridge={}
+    for row in schedule or ():
+        plan=row.get('caption_spans',[])
+        if len(plan)<2:continue
+        window=(row['end_frame_exclusive']-row['first_frame'])/project['fps']
+        for j,span in enumerate(plan):
+            caption_bridge[(span['shot'],span['index'])]=(window,j==0)
     def add(s,code,msg):warns.append(dict(shot=s['id'],code=code,message=msg))
     if shots[0]['type'] not in ('establish','wide'):
         add(shots[0],'OPEN_WITH_PLACE','Confirm first shot establishes the place before any close-up.')
     previous=None; on=0.
     for s in shots:
         dur=s['duration']; world=locations[s['world']]
+        for code,msg in place.concerns(world,s,cast,on):add(s,code,msg)
         if world.dressing:
             for code,msg in dressing_concern(world,s,cast,on):add(s,code,msg)
-        for cap in s.get('captions',[]):
+        for i,cap in enumerate(s.get('captions',[])):
+            duration,first=caption_bridge.get((s['id'],i),(cap['end']-cap['start'],True))
+            if not first:continue
             widths=measure_lines(cap['text'],1080)
-            if len(widths)>2 or len(cap['text'])/(cap['end']-cap['start'])>project['caption_limit_cps']:
+            if len(widths)>2 or len(cap['text'])/duration>project['caption_limit_cps']:
                 add(s,'CAPTION_LOAD','Caption is a fast or long read; cut text or hold it longer.')
         actors={a['id']:a for a in s['actors']}
         for hc in (o for o in world.objects.values() if o['kind']=='house'):
@@ -85,7 +97,8 @@ def issues(project,cast,worlds,treat):
                         # A deliberate close shot may crop feet, not the head.
                         visible+=1;clipped+=1
                 else:
-                    o=world.objects[s['focus']]
+                    moved=track.sample(world,s,on+t)[0] if track else {}
+                    o=moved.get(s['focus'],world.objects[s['focus']])
                     x,z=o['at']; y=o.get('height',1.)
                     if o['kind']=='authored':
                         p=c.point(anchor(world,o,s.get('focus_part'),on+t))
@@ -108,9 +121,11 @@ def zoom_audits(project,cast,worlds,treat):
         clock+=round(s['duration']*fps)/fps
     return warns,data
 
-def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None):
+def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None,settings=None,continuity=None):
     report=dict(schema_version=1,source_hash=plan['source_hash'],frames=plan['frames'],
           warnings=warnings,manual_approval=reviewed,limitations="Samples check coordinates/continuity, not semantics, occlusion, lip sync or visual taste.")
+    if settings:report['settings']=settings
+    if continuity:report['continuity']=continuity
     if dressing:report['dressing']=dressing
     if zooms:report['zooms']=zooms
     if povs:report['pov']=povs
@@ -125,6 +140,12 @@ def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zoo
          "Putar ulang hasil decode. Cek mata/arah tunjuk, benda yang disebut, bentuk ruang, posisi kaki, tepi portrait dan suara impor.",
          "Review otomatis tidak bisa membuktikan siapa atau apa yang terbaca oleh penonton.",""]
     out.extend(f"- {w['shot']} · {w['code']}: {w['message']}" for w in warnings)
+    if settings:
+        out.extend(['','## Geografi dan landmark'])
+        for key,entry in settings.items():
+            cues=', '.join(entry['cues']) or 'tidak dipilih'
+            route=', '.join(entry['route']) or 'tidak dipilih'
+            out.append(f"- {key}: {entry['landmark']} ({entry['context']}); petunjuk: {cues}; jalur: {route}.")
     if dressing:
         out.extend(['','## Isi latar ringan berdasarkan konteks'])
         for world,entries in dressing.items():

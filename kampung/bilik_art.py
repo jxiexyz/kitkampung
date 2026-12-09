@@ -161,9 +161,12 @@ def paint_lamp_through(img,c,deck,side,polygon,room_lights,inside):
     mask=Image.new('L',(x1-x,y1-y));ImageDraw.Draw(mask).polygon([(a-x,b-y) for a,b in polygon],fill=255)
     img.paste(Image.fromarray(np.clip(tile,0,255).astype('uint8')),(x,y),mask)
 
-def paint(img,d,c,p,deck,objects,flashlight=()):
+def paint(img,d,c,p,deck,objects,flashlight=(),walkers=(),door_angle=None):
     hw,hd,y,e=deck.hw,deck.hd,deck.floor,deck.floor+deck.height
     inside=deck.inside(c.eye)
+    wood_cfg=deck.source.get('timber')
+    is_wood=wood_cfg is not None
+    if is_wood:from . import timber_art
     night=p.get('night',False) or (p.get('family') is None and p['sky_top'][0]<49)
     # Specified house colour remains a material, not a global palette change.
     bamboo=colour(deck.source.get('wall','#ad936b'))
@@ -175,15 +178,27 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
     floor=tint(base,p['dry'],.49)
     roof=colour(deck.source.get('roof',p['roof']))
     if night:roof=tint(roof,p['roof'],.69)
+    if is_wood:
+        base=tint(bamboo,p['wall'],.37 if night else .16)
+        timber=colour(wood_cfg.get('trim','#765342'))
+        timber=tint(timber,p['trim'],.38 if night else .26)
+        wood_end=tint(timber,(199,152,105),.21)
+        trim=tint(timber,p['ink'],.61)
+        bright=tint(timber,(200,155,108),.38 if night else .34)
+        floor=tint(base,wood_end,.59)
     depth=c.depth((deck.x,y,deck.z))
     shade=min(.40,max(0.,depth-10)*.012)
     col=lambda a:tint(a,p['haze'],shade)
     items=[]
-    room_lights=bilik.lights(deck,objects) if night else []
+    porch_roof=[]
+    roof_mode=False
+    room_lights=([] if is_wood else bilik.lights(deck,objects)) if night else []
+    mounts=[q for q in objects if q.get('_host')==deck and q.get('_mount')] if is_wood and night else []
     def add(pts,fill,detail=None):
         xy=c.polygon(pts)
         if len(xy)>=3:
-            items.append((sum(c.depth(q) for q in pts)/len(pts),xy,col(fill),detail))
+            dst=porch_roof if roof_mode else items
+            dst.append((sum(c.depth(q) for q in pts)/len(pts),xy,col(fill),detail))
     def arch(pts,fill):
         add([deck.point(*q) for q in pts],fill)
     def block(xa,xb,za,zb,lo,hi,top,side):
@@ -198,19 +213,30 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
         block(-hw-.036,hw+.036,z0-.035,hd+.036,y-.15,y,wood_end,trim)
         for z in (z0+.16,hd-.18):
             block(-hw+.11,hw-.11,z-.041,z+.041,y-.20,y-.13,bright,timber)
-    # One floor plane, painted as wood strips rather than a separate mesh of lines.
-    start=z0
-    step=.155
-    n=max(2,math.ceil((hw*2)/step))
-    for i in range(n):
-        a=-hw+i*(hw*2/n);b=-hw+(i+1)*(hw*2/n)
-        v=(i*17+i*i*7)%23/23.
-        arch([(a,y,start),(b,y,start),(b,y,hd),(a,y,hd)],tint(floor,trim,.11+v*.19))
-        if i%3==0:
-            za=start+.80+((i*7)%9)*.35
-            if za+.016<hd:arch([(a,y+.002,za),(b,y+.002,za),(b,y+.002,za+.016),(a,y+.002,za+.016)],timber)
+    if is_wood:
+        marks=sorted({z0,-hd,hd,*[z0+(hd-z0)*i/6 for i in range(1,6)]})
+        for za,zb in zip(marks,marks[1:]):
+            geom=[deck.point(a,y,b) for a,b in ((-hw,za),(hw,za),(hw,zb),(-hw,zb))]
+            add(geom,floor,('wood_floor',za,zb))
+    else:
+        # One floor plane, painted as wood strips rather than a separate mesh of lines.
+        start=z0
+        step=.155
+        n=max(2,math.ceil((hw*2)/step))
+        for i in range(n):
+            a=-hw+i*(hw*2/n);b=-hw+(i+1)*(hw*2/n)
+            v=(i*17+i*i*7)%23/23.
+            arch([(a,y,start),(b,y,start),(b,y,hd),(a,y,hd)],tint(floor,trim,.11+v*.19))
+            if i%3==0:
+                za=start+.80+((i*7)%9)*.35
+                if za+.016<hd:arch([(a,y+.002,za),(b,y+.002,za),(b,y+.002,za+.016),(a,y+.002,za+.016)],timber)
     if inside:
         arch([(-hw,e,-hd),(hw,e,-hd),(hw,e,hd),(-hw,e,hd)],tint(roof,trim,.62))
+        if is_wood:
+            # Real joists break the blank lid in interior shots and shade the two faces.
+            for joist in (-hd+.36, -.14, hd-.35):
+                block(-hw,hw,joist-.066,joist+.066,e-.116,e+.005,
+                      tint(timber,bright,.25),tint(timber,trim,.48))
     looks=bilik.SIDES
     xx,zz=deck.inverse(c.eye[0],c.eye[2])
     for n,side in enumerate(looks):
@@ -220,6 +246,7 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
         w=bilik.width(deck,side)*.5; height=deck.height
         panels,holes=layout(deck,side)
         material=tint(base,trim,.10+(.075 if n in (1,2) else 0)+(.19 if facing_inside else 0))
+        if is_wood:material=tint(material,bright,(.06,.0,.13,.22)[n])
         v=lambda a,b,lo,hi:bilik.rectangle(deck,side,a,b,lo,hi)
         for a,b,l,h in panels:
             add(v(a,b,l,h),material,(side,(a,b,l,h),facing_inside))
@@ -236,12 +263,36 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
                 surface(middle-.013,middle+.014,l,h,trim)
                 uu=middle+.055 if hole.door else middle+.045
                 surface(uu,uu+.043,l+(h-l)*.49,l+(h-l)*.49+.038,bright)
+            if is_wood:
+                xa,xb,za,zb=(-.048,.048,-.055,.055)
+                def beam(A,B,L,H,fill):
+                    org={'front':-hd,'back':hd,'right':hw,'left':-hw}[side]
+                    if side in ('front','back'):
+                        block(A,B,org+za,org+zb,y+L,y+H,bright,fill)
+                    else:
+                        block(org+xa,org+xb,A,B,y+L,y+H,bright,fill)
+                beam(a-.054,a+.012,l,h+.058,timber)
+                beam(b-.012,b+.054,l,h+.058,timber)
+                beam(a-.057,b+.057,h-.012,h+.064,bright)
+                if l>0:beam(a-.040,b+.045,l-.046,l+.003,bright)
+                if hole.door and hole.open:
+                    beam(a,b,-.025,.014,bright)
+                continue
             surface(a-.044,a+.015,l,h+.041,timber)
             surface(b-.015,b+.044,l,h+.041,timber)
             surface(a-.062,b+.062,h-.008,h+.064,bright)
             if l>0:surface(a-.052,b+.053,l-.043,l+.008,bright)
         surface(-w,w,0,.066,timber)
         surface(-w,w,height-.102,height,bright)
+        if is_wood:
+            # Continuous solid corner timbers shared by both joined walls. The
+            # door and window jambs above are separate metric volumes.
+            if side in ('front','back'):
+                z_base=-hd if side=='front' else hd
+                for x in (-hw,hw):
+                    block(x-.061,x+.061,z_base-.061,z_base+.061,y,e,bright,timber)
+            surface(-w,w,height-.157,height-.109,trim)
+            continue
         # Middle posts are attached rails, interrupted above and below any aperture.
         for u in (-w,w,*[j for j in (-w*.49,w*.49) if w>1.17]):
             runs=[0.,height]
@@ -271,6 +322,23 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
         for z in (za,zb):
             for x in (xa,xb):
                 arch([(x,e-.107,z),(0,ridge-.04,z),(0,ridge+.018,z),(x,e-.04,z)],bright)
+        if is_wood and deck.porch>=.53:
+            a,b=-hw-.11,hw+.11
+            roof_mode=True
+            ze=z0-.135
+            top=e-.085;low=top-min(.34,deck.porch*.24)
+            arch([(a,top,-hd-.025),(b,top,-hd-.025),(b,low,ze),(a,low,ze)],tint(roof,bright,.16))
+            arch([(a,top-.092,-hd-.025),(b,top-.092,-hd-.025),(b,low-.074,ze),(a,low-.074,ze)],trim)
+            arch([(a,low-.074,ze),(b,low-.074,ze),(b,low+.017,ze),(a,low+.017,ze)],bright)
+            roof_mode=False
+            zh=z0+.112
+            block(a+.095,b-.095,zh-.058,zh+.057,low-.163,low-.038,bright,timber)
+            for x in (-hw+.146,hw-.146):
+                block(x-.063,x+.063,zh-.064,zh+.057,y-.034,low-.067,bright,timber)
+                k=-1 if x>0 else 1
+                z=zh-.064
+                arch([(x,low-.58,z),(x+k*.065,low-.58,z),
+                      (x+k*.49,low-.12,z),(x+k*.35,low-.12,z)],timber)
         w=deck.sw*.5; step=deck.run/deck.steps; rise=y/deck.steps
         # Paired sloped stringers connect the ground bearing to the upper
         # foundation; each tread has wood physically underneath its sides.
@@ -291,10 +359,25 @@ def paint(img,d,c,p,deck,objects,flashlight=()):
                 z=deck.base+(j+.5)*step;h=(j+1)*rise
                 block(x-.026,x+.026,z-.027,z+.027,h,h+.53,bright,timber)
             arch([(x,deck.floor+.50,z0),(x,rise+.49,deck.base),(x,rise+.55,deck.base),(x,deck.floor+.56,z0)],bright)
-    for _,xy,fill,detail in sorted(items,key=lambda q:q[0],reverse=True):
+    # Each timber floor section is rendered at its own depth, so a long
+    # porch cannot paint over the far wall's foot from an oblique angle.
+    for _,xy,fill,detail in sorted(items,key=lambda q:q[0],reverse=True)+sorted(porch_roof,key=lambda q:q[0],reverse=True):
         if detail is None:d.polygon(xy,fill=fill)
+        elif detail[0]=='wood_floor':
+            timber_art.floorboards(img,d,c,p,deck,detail[1],detail[2],xy,fill,trim,bright,
+                                   mounts,walkers,door_angle)
         else:
             s,rect,internal=detail
+            if is_wood:
+                def emit(box,col):
+                    qp=c.polygon(bilik.rectangle(deck,s,*box))
+                    if len(qp)>=3:d.polygon(qp,fill=col)
+                timber_art.board_faces(deck,s,rect,fill,emit)
+                timber_art.warm_wall(img,c,deck,s,xy,mounts,internal)
+                if flashlight:
+                    from .pov_art import illuminate
+                    illuminate(img,c,deck,s,xy,flashlight)
+                continue
             weave_panel(img,d,c,deck,s,rect,xy,fill,internal,p)
             paint_lamp_through(img,c,deck,s,xy,room_lights,internal)
             if flashlight:

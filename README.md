@@ -60,6 +60,10 @@ Master `final/episode.mp4` H.264/yuv420p, piksel persegi, **1080×1920** tanpa u
 
 Fitur dalam runtime: kamera eye/look/lens ber-keyframe, layering jarak, lokasi yang disusun dari path/petak/tanaman/rumah/properti, manusia depan/belakang/profil, kedip dan gestur, arus angin pada daun, grade/caption yang konsisten, SRT bersih, musik/efek/VO eksternal yang diimpor jika tersedia. **Tidak ada TTS, penyelarasan fonem otomatis, pelacak video, aset referensi, jaringan otomatis, ataupun generator penuh 3D.** Kurva siklus langkah ilustratif; kontak dan penyebutan visual tetap perlu ditonton. Lihat [authoring](docs/authoring.md) dan [review](docs/review.md).
 
+### Fondasi latar sederhana yang terbaca (opsional)
+
+Tentukan satu landmark nyata, rute aksi dan sampai tiga penanda konteks pada dunia yang sama. `setting` mendukung punggungan dunia, tepi lereng dan penataan satu lokasi dari banyak sudut; `outcrop` adalah batu berpijak, bukan bidang dekoratif. `plan` dan `review` membantu memeriksa referensi, tangga, lintasan dan framing. Tidak menambahkan detail otomatis atau mengubah episode lama. [Panduan fondasi latar](docs/fondasi-latar.md).
+
 ### Isi latar sesuai konteks (opsional)
 
 Ruang, teras dan hutan bisa memakai lapisan ringan `dressing` pada `worlds.json`: pilih pemakaian ruang atau habitat, lalu 2–4 detail berpijak tanpa memenuhi jalan. Kit memeriksa pintu, undakan dan jalur serta menyimpan alasan/posisi pada review. [Panduan dressing konteks](docs/dressing-konteks.md) berisi pilihan, contoh CLI dan batasannya. Episode tanpa dressing tetap merender seperti sebelumnya.
@@ -88,6 +92,24 @@ Tulis bidikan mata tokoh dengan tangan dan benda portabel, atau tentukan tujuan,
 
 [Kit hantu: wajah, siluet, gerak](docs/kit-hantu.md) membuat cast hantu per episode tanpa mengubah mesin: pocong dengan lompatan pendek dan sosok rambut panjang yang melayang atau diam. Pilih bidang wajah, mata, rahang, kain, warna serta ekspresi. Gunakan perintah `ghost` untuk blueprint/lembar desain, dan `design` untuk cast yang sudah diimpor. Episode manusia yang tidak memilihnya tetap sama.
 
+### Staging hantu sebelum reveal
+
+Gunakan [gate hantu samar dan reveal](docs/hantu-samar-dan-reveal.md) untuk ketegangan: tidak terlihat, fragmen tanpa detail yang singkat, atau bentuk utuh yang terikat pada frame klimaks. Paparan teaser dihitung melintasi cut. Desain dan episode lama tanpa gate tidak berubah.
+
 ### Storytelling / screenplay workbench
 
 [Workbench authoring guide](docs/storytelling-workbench.md): draft a story and dialogue before blocking shots, then bind actual actor/prop/location evidence, decisions, reveals, narration and clean captions to the cut. Two independent sample episodes exercise the same runtime. No screenplay generator, automatic storytelling score or voice engine; record the clean words externally and import local files if needed.
+
+
+### Gate naratif, dialog, dan VO eksternal
+
+Untuk cerita baru gunakan `init --cinematic`. [Panduan produksi naratif](docs/cinematic-narrative-gate.md) menjelaskan kapan sebuah beat dibawa gambar, reaksi, dialog/offscreen, bunyi, keheningan atau VO; bagaimana menjaga POV dan urutan reveal; serta gate script/read-through sebelum preview dan render. Voice export berisi teks bersih per pembicara dan arahan terpisah, bukan engine sintesis. Alur lama tetap kompatibel.
+
+
+### Kontinuitas suara dan pegangan
+
+[Kit suara dan prop lintas cut](docs/kontinuitas-suara-dan-prop.md) memakai satu take eksternal yang tetap berjalan ketika picture cut berganti, serta satu properti world-space dengan pegangan yang benar-benar dipakai rig. Gunakan untuk putus dugaan, reaksi, serah-terima dan bukti visual yang tidak perlu diceritakan ulang. Tidak ada TTS.
+
+For an original wooden house or approach, use the metric [timber, graded yard, mounted light, and entrance workflow](docs/fondasi-rumah-kayu.md). Start with readable geography and verify the same door, lamp and actor across the cut.
+
+For warm packed earth and a real open/close action, use the opt-in [earth, hinged door and handle contact workflow](docs/tanah-dan-pintu.md). Confirm the closed leaf, hand on the lever, a clear threshold, and the same door state after the cut.

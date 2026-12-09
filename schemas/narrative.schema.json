@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 680,
+      "pattern": "\\S"
+    },
+    "optional_note": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 140,
+      "pattern": "\\S"
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8}){0,5}$"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "experience": {
+            "$ref": "#/$defs/note"
+          },
+          "wants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "actor": {
+                  "$ref": "#/$defs/id"
+                },
+                "goal": {
+                  "$ref": "#/$defs/note"
+                }
+              },
+              "required": [
+                "actor",
+                "goal"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 24
+          },
+          "turn": {
+            "type": "object",
+            "properties": {
+              "before": {
+                "$ref": "#/$defs/note"
+              },
+              "after": {
+                "$ref": "#/$defs/note"
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          "handoff": {
+            "$ref": "#/$defs/note"
+          },
+          "perspective": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "enum": [
+                  "observational",
+                  "limited",
+                  "omniscient",
+                  "subjective",
+                  "ensemble"
+                ]
+              },
+              "actor": {
+                "$ref": "#/$defs/id"
+              },
+              "reason": {
+                "$ref": "#/$defs/note"
+              }
+            },
+            "required": [
+              "mode",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "timeline_bridge": {
+            "$ref": "#/$defs/note"
+          },
+          "withholds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 0,
+            "maxItems": 30,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "experience",
+          "wants",
+          "turn",
+          "handoff",
+          "perspective"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 90
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "lead": {
+            "enum": [
+              "visual",
+              "environment",
+              "action",
+              "reaction",
+              "dialogue",
+              "offscreen_dialogue",
+              "sound",
+              "silence",
+              "narration"
+            ]
+          },
+          "reason": {
+            "$ref": "#/$defs/note"
+          },
+          "rhythm": {
+            "enum": [
+              "orientation",
+              "ordinary",
+              "discovery",
+              "uncertainty",
+              "escalation",
+              "relief",
+              "reaction",
+              "resolution",
+              "aftermath",
+              "other"
+            ]
+          },
+          "picture_facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 0,
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 0,
+            "maxItems": 30,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "lead",
+          "reason",
+          "rhythm"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 540
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "placement": {
+            "enum": [
+              "onscreen",
+              "offscreen",
+              "narrator",
+              "bridged"
+            ]
+          },
+          "purpose": {
+            "enum": [
+              "request",
+              "refuse",
+              "deflect",
+              "connect",
+              "conflict",
+              "reassure",
+              "other_dialogue",
+              "context",
+              "memory",
+              "experience",
+              "interiority",
+              "transition",
+              "unseen_information"
+            ]
+          },
+          "adds": {
+            "$ref": "#/$defs/note"
+          },
+          "repeat_reason": {
+            "$ref": "#/$defs/note"
+          },
+          "pronunciation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "word": {
+                  "$ref": "#/$defs/optional_note"
+                },
+                "guide": {
+                  "$ref": "#/$defs/optional_note"
+                }
+              },
+              "required": [
+                "word",
+                "guide"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "id",
+          "placement",
+          "purpose",
+          "adds"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 460
+    },
+    "voices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "speaker": {
+            "$ref": "#/$defs/id"
+          },
+          "identity": {
+            "$ref": "#/$defs/note"
+          },
+          "register": {
+            "$ref": "#/$defs/note"
+          },
+          "context": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "required": [
+          "speaker",
+          "identity",
+          "register"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 25
+    },
+    "apparitions": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actor",
+          "reason"
+        ],
+        "properties": {
+          "actor": {
+            "$ref": "#/$defs/id"
+          },
+          "climax": {
+            "$ref": "#/$defs/id"
+          },
+          "reason": {
+            "$ref": "#/$defs/note"
+          }
+        }
+      }
+    },
+    "guards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fact": {
+            "$ref": "#/$defs/id"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "actor",
+                  "prop"
+                ]
+              },
+              "id": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "when": {
+            "enum": [
+              "hold_to_reveal",
+              "early"
+            ]
+          },
+          "reason": {
+            "$ref": "#/$defs/note"
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "beat": {
+                  "$ref": "#/$defs/id"
+                },
+                "reason": {
+                  "$ref": "#/$defs/note"
+                }
+              },
+              "required": [
+                "beat",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "fact",
+          "target",
+          "when",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 80
+    }
+  },
+  "required": [
+    "schema_version",
+    "language",
+    "scenes",
+    "beats",
+    "lines",
+    "voices"
+  ],
+  "additionalProperties": false
+}

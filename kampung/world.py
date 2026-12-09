@@ -4,7 +4,7 @@ import random
 from PIL import ImageDraw
 from .style import tint,colour
 from .stilt_stage import Deck
-from . import rimba_look
+from . import rimba_look, place, timber
 
 def poly(draw,c,pts,fill):
     xy=c.polygon(pts)
@@ -28,7 +28,8 @@ class World:
         from .pov import portable
         self.portable=portable(data)
         self.objects={o['id']:o for o in data.get('objects',[])}
-        self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind'] in ('stilt_house','bilik_house')]
+        self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind'] in timber.HOUSES]
+        timber.compile(self)
         self.fields=[]
         for f in data.get('fields',[]):
             rng=random.Random(f.get('seed',100))
@@ -91,6 +92,9 @@ class World:
         for stage in self.decks:
             y=stage.support(at,continuous)
             if y is not None:return y
+        if self.yard:
+            support=self.yard.support(at)
+            if support is not None:return support
         x,z=at
         for p in self.data.get("paths",[]):
             pts=p['points']; half=p['width']*.5
@@ -102,8 +106,25 @@ class World:
         return 0.
 
     def landscape(self,img,c,p,t,wind):
+        soil=self.data.get('earth_material')
+        if soil:
+            from . import earth
+            p={**p,'soil':earth.tone(soil,p)}
         d=ImageDraw.Draw(img); w,h=img.size
         horizon=c.horizon;dx,dz,_=c.basis
+        if self.data.get('setting'):
+            place.paint_land(img,d,c,p,self.data)
+            for f,rows in self.fields:
+                self.field(d,c,p,t,wind,f,rows)
+            for patch in self.data.get('ground',[]):
+                ground(d,c,patch['points'],colour(patch.get('color',p['dry'])),patch.get('height',.012))
+            for path in self.data.get('paths',[]):
+                self.path(d,c,p,path,clean=True)
+            if self.yard:
+                from .timber_art import paint_yard
+                paint_yard(d,c,p,self.yard,soil)
+            if soil:earth.paint(img,c,p,self)
+            return d
         # Hills are distant backdrops with minute lateral drift; foreground below is projected.
         for i in range(3):
             y = max(-h,min(2*h,horizon+h*(i*.024-.026)))
@@ -125,6 +146,10 @@ class World:
             ground(d,c,patch['points'],colour(patch.get('color',p['dry'])),patch.get('height',.012))
         for path in self.data.get('paths',[]):
             self.path(d,c,p,path)
+        if self.yard:
+            from .timber_art import paint_yard
+            paint_yard(d,c,p,self.yard,soil)
+        if soil:earth.paint(img,c,p,self)
         return d
 
     def field(self,d,c,p,t,wind,f,rows):
@@ -154,7 +179,7 @@ class World:
                         fill=ink,width=max(1,round(pix*.007)))
             if dy>4.1:d.line([(bx,by),(bx+ss*.72,by-dy)],fill=tint(ink,p['seed'],.19),width=1)
 
-    def path(self,d,c,p,r):
+    def path(self,d,c,p,r,clean=False):
         half=r['width']*.5
         rise=r.get('rise',.04)
         points=r['points']
@@ -166,13 +191,16 @@ class World:
                 ans.append((a[0]+s*half*dz/norm,a[1]-s*half*dx/norm))
             return ans
         left,right=sides(-1),sides(1)
+        top=colour(r.get('color',p['bund']))
+        edge_colour=tint(top,p['ink'],.33) if clean else p['bund_edge']
         for j in range(1,len(left)):
             for edge in (left,right):
                 a,b=edge[j-1],edge[j]
-                poly(d,c,[(a[0],0,a[1]),(b[0],0,b[1]),(b[0],rise,b[1]),(a[0],rise,a[1])],p['bund_edge'])
-            ground(d,c,[left[j-1],right[j-1],right[j],left[j]],colour(r.get('color',p['bund'])),rise)
+                poly(d,c,[(a[0],0,a[1]),(b[0],0,b[1]),(b[0],rise,b[1]),(a[0],rise,a[1])],edge_colour)
+            ground(d,c,[left[j-1],right[j-1],right[j],left[j]],top,rise)
             a,b=left[j-1],left[j]
-            line(d,c,[(a[0],rise+.001,a[1]),(b[0],rise+.001,b[1])],tint(p['bund'],p['seed'],.29),1)
+            if not clean:line(d,c,[(a[0],rise+.001,a[1]),(b[0],rise+.001,b[1])],tint(p['bund'],p['seed'],.29),1)
+        if clean:return
         dust=colour(r.get('color',p['bund']))
         for x,z,radius,u in self.path_textures[r['id']]:
             pp=(x,rise+.001,z); pt=c.point(pp)
@@ -186,10 +214,11 @@ class World:
 
     def plant(self,d,c,p,o,t,wind):
         x,z=o['at']; q=self.canopies[o['id']]
-        depth=c.depth((x,0,z))
-        scale=c.pixels((x,0,z))
+        floor=self.path_support((x,z)) if self.yard else 0.
+        depth=c.depth((x,floor,z))
+        scale=c.pixels((x,floor,z))
         if scale is None:return
-        h=o['height']; root=c.point((x,0,z))
+        h=o['height']; root=c.point((x,floor,z))
         extent=scale*(o.get('spread',h*.56)+2*h)
         if not -extent<root[0]<c.width+extent or root[1]>c.height+extent:return
         foliage=colour(o.get('leaf_color',p['leaf']))
@@ -198,8 +227,9 @@ class World:
         gust=wind*(math.sin(t*1.14+z*.8+x*.15)*.44+.56)
         for a,b,tall,zz,var in q[0]:
             sw=gust*tall*.068
-            pts=[(x+a,0,z+zz),(x+a*.6+b*.40+sw*.29,tall*.48,z+zz),
-                 (x+b+sw,tall,z+zz)]
+            foot=self.path_support((x+a,z+zz)) if self.yard else 0.
+            pts=[(x+a,foot,z+zz),(x+a*.6+b*.40+sw*.29,floor+tall*.48,z+zz),
+                 (x+b+sw,floor+tall,z+zz)]
             stem=faded(tint(bamboo,p['bund_edge'],var*.38),p,depth,.53)
             dia=(.19 if tree else .061)*scale
             line(d,c,pts,stem,dia*(.9+.35*var))
@@ -207,12 +237,12 @@ class World:
                  faded(tint(bamboo,p['bamboo_lit'],.61),p,depth,.48),dia*.23)
             if not tree and scale>22:
                 for i in range(1,8):
-                    phase=i*.114; y=tall*phase
+                    phase=i*.114; y=floor+tall*phase
                     px=x+a+(b-a)*phase+sw*phase*phase
                     line(d,c,[(px-.035,y,z+zz),(px+.05,y+.012,z+zz)],stem,1.)
         for ox,y,zz,span,var,sh in q[1]:
             px=x+ox+gust*y*.066
-            pivot=c.point((px,y,z+zz))
+            pivot=c.point((px,y+floor,z+zz))
             if pivot is None:continue
             xx,yy=pivot
             ss=span*scale
@@ -307,6 +337,7 @@ class World:
     def paint_object(self,d,c,p,o,t,wind):
         if o['kind'] in ("bamboo","tree"):self.plant(d,c,p,o,t,wind)
         elif o['kind']=="house":self.house(d,c,p,o)
+        elif o['kind']=='outcrop':place.paint_rock(d,c,p,self,o)
         elif o['kind'] in ("chair","bench","bed"):
             from .furniture import draw
             draw(d,c,p,self,o)
