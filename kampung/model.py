@@ -1,0 +1,126 @@
+"""Versioned, human-readable episode files and an explicit reviewed timeline."""
+from pathlib import Path
+import hashlib
+import json
+import math
+import re
+from jsonschema import Draft202012Validator
+from .style import ROOT,json_read
+from .camera import Camera
+from .motion import sample
+
+FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
+def write(path, value):
+    path=Path(path); path.parent.mkdir(exist_ok=True,parents=True)
+    path.write_text(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding='utf-8')
+
+def episode(id, root=ROOT):
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,48}",id):raise ValueError("invalid episode ID")
+    parent=Path(root)/"episodes"; path=parent/id
+    if path.resolve()!=path.absolute() or parent.is_symlink():
+        raise ValueError("episode path must be local and must not be symlinked")
+    return path
+
+def private_file(ep,p):
+    p=Path(p)
+    child=ep/p
+    if p.is_absolute() or child.resolve()!=child.absolute() or not child.is_file():
+        raise ValueError(f"missing file or symlink not allowed: {p}")
+    return child
+
+def validate(schema,value):
+    sc=Draft202012Validator(json_read(ROOT/"schemas"/(schema+'.schema.json')))
+    for e in sc.iter_errors(value):
+        loc=".".join(str(k) for k in e.absolute_path) or "root"
+        raise ValueError(f"{schema}.{loc}: {e.message}")
+
+def source_hash(ep):
+    h=hashlib.sha256()
+    for f in FILES:
+        h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
+    for cue in json_read(ep/"treatment.json").get('audio',[]):
+        p=private_file(ep,cue["file"])
+        h.update(cue['file'].encode()+b"\0")
+        with p.open('rb') as fd:
+            for block in iter(lambda:fd.read(65536),b""):h.update(block)
+    return h.hexdigest()
+
+def keys(track, duration, label, zero=True):
+    ts=[k['t'] for k in track]
+    if (zero and ts[0]!=0) or any(b<=a for a,b in zip(ts,ts[1:])) or ts[-1]>duration+1e-8:
+        raise ValueError(f"{label}: time keys must begin at zero, rise strictly, end within shot")
+
+def ids(items,label):
+    d={i["id"]:i for i in items}
+    if len(d)!=len(items):raise ValueError(f"{label}: IDs must be unique")
+    return d
+
+def load(ep):
+    for f in FILES: private_file(ep,f)
+    vals=[]
+    for f in FILES[:-1]:
+        v=json.loads((ep/f).read_text(encoding='utf-8'),parse_constant=lambda p: (_ for _ in ()).throw(ValueError(f"{f}: disallowed {p}")))
+        validate(f[:-5],v);vals.append(v)
+    if not (ep/"story.md").read_text(encoding='utf-8').strip():
+        raise ValueError("story.md is empty")
+    project,cast,worlds,treat=vals
+    cast=ids(cast,'cast'); worlds=ids(worlds,'worlds')
+    for w in worlds.values():
+        ids([i for group in ('fields','ground','paths','objects') for i in w.get(group,[])],w['id'])
+        for f in w.get('fields',[]):
+            (a,b),(c,d)=f['bounds'];sx,sz=f.get('spacing',[.42,.58])
+            if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
+                raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
+    ids(treat['shots'],'shots')
+    for s in treat['shots']:
+        d=s['duration']; w=s['world']
+        if w not in worlds:raise ValueError(f"{s['id']}: missing world {w}")
+        location=worlds[w]
+        objects=ids(location.get('objects',[]),'objects')
+        aitems=ids(s['actors'],s['id'])
+        if s.get('focus') and s['focus'] not in {*aitems,*objects}:raise ValueError(f"{s['id']}: focus ID not visible in world/cast")
+        keys(s['camera'],d,f"{s['id']}.camera")
+        for j in range(13): Camera.at(1080,1920,s['camera'],d*j/12).basis
+        for a in aitems.values():
+            if a['id'] not in cast:raise ValueError(f"{s['id']}: missing actor {a['id']}")
+            keys(a['path'],d,f"{s['id']}/{a['id']}.path")
+            keys(a['acting'],d,f"{s['id']}/{a['id']}.acting")
+            for b in a['acting']:
+                if b.get('target') and (b['target'] not in {*aitems,*objects} or b['target']==a['id']):
+                    raise ValueError(f"{s['id']}: invalid target {b['target']}")
+        prev=0.
+        for cap in s.get('captions',[]):
+            start,end=cap['start'],cap['end']
+            if not prev<=start<end<=d+1e-8:raise ValueError(f"{s['id']}: overlapping/reversed/out-of-shot captions")
+            prev=end
+            if 'words'in cap:
+                ts=[b['t'] for b in cap['words']]
+                if ts[0]<start or ts[-1]>=end or any(a>=b for a,b in zip(ts,ts[1:])):
+                    raise ValueError(f"{s['id']}: word times must increase and sit inside cue")
+                if " ".join(b['text'] for b in cap['words'])!=" ".join(cap['text'].split()):
+                    raise ValueError(f"{s['id']}: timed words must reproduce exact clean caption text")
+    seconds=sum(round(s['duration']*project['fps']) for s in treat['shots'])/project['fps']
+    for b in treat.get('audio',[]):
+        private_file(ep,b['file'])
+        if b['start']>=seconds or b['start']+b.get('duration',0)>seconds+.001:
+            raise ValueError(f"audio timeline outside episode: {b['file']}")
+        if b.get('duration') and b.get('fade_in',0)+b.get('fade_out',0)>b['duration']:
+            raise ValueError("audio fades exceed cue length")
+    return project,cast,worlds,treat
+
+def plan(ep):
+    project,cast,worlds,treat=load(ep)
+    f=0;timeline=[]
+    fps=project['fps']
+    for i,s in enumerate(treat['shots']):
+        n=round(s['duration']*fps)
+        timeline.append(dict(id=s['id'],index=i,first_frame=f,frames=n,cut=s.get('cut','hard'),start=f/fps,end=(f+n)/fps))
+        f+=n
+    good=dict(schema_version=1,source_hash=source_hash(ep),fps=fps,frames=f,timeline=timeline)
+    write(ep/'build'/'plan.json',good)
+    return good
+
+def compiled(ep):
+    expected=json_read(private_file(ep,'build/plan.json'))
+    if expected['source_hash']!=source_hash(ep):raise ValueError("stale plan; run plan and review again")
+    return expected

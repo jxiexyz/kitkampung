@@ -1,0 +1,20 @@
+{
+  "magrib": {
+    "sky_top": "#34263e", "sky_mid": "#87506c", "sky_horizon": "#dd856c",
+    "hill_far": "#925e68", "hill_near": "#735759", "haze": "#c18277",
+    "soil": "#615341", "dry": "#7f6b54", "bund": "#8b7857", "bund_edge": "#534433",
+    "paddy": "#625451", "paddy_shine": "#978075", "seed": "#9a9570",
+    "bamboo": "#66613d", "bamboo_lit": "#92835a", "leaf": "#5f623d",
+    "wall": "#aa896f", "roof": "#754e46", "trim": "#554438", "ink": "#332733",
+    "grain": 0.024, "vignette": 0.27
+  },
+  "late_dusk": {
+    "sky_top": "#252439", "sky_mid": "#634760", "sky_horizon": "#b07567",
+    "hill_far": "#785d72", "hill_near": "#645160", "haze": "#9f7184",
+    "soil": "#554b41", "dry": "#786857", "bund": "#76684d", "bund_edge": "#493e37",
+    "paddy": "#594c51", "paddy_shine": "#887782", "seed": "#858863",
+    "bamboo": "#535738", "bamboo_lit": "#7d755a", "leaf": "#505335",
+    "wall": "#957a6e", "roof": "#654655", "trim": "#493944", "ink": "#262532",
+    "grain": 0.020, "vignette": 0.30
+  }
+}

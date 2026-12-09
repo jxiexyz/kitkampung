@@ -1,0 +1,9 @@
+# Panduan agen produksi Kampung Senja
+
+- Kit baru, jangan mengubah ShadowKit atau mengambil aset dari episode pengguna lain. Jangan publikasikan apa pun tanpa arahan.
+- Buat satu episode lokal dengan `main.py init`. Tulis premis Bahasa Indonesia dan peta tempat di `story.md`; tulis cara setiap beat **terlihat** di `treatment.json`. Model cerita bukan otomatis dibuat oleh CLI.
+- Gunakan cast/world episode-lokal baru. Ukuran dan jalur dalam meter. Cocokkan benda yang diceritakan dengan benda yang terbaca pada frame; pematang berarti jalur di antara petak, bukan lorong rumah. Tanam satu geografi lalu ambil sudut baru di ruangan/dunia itu, bukan mengganti latar dengan gambar lepas.
+- Awali dengan tempat atau suasana jika masuk akal; judul terpisah bukan default. Tidak harus satu formula: wide untuk orientasi, OTS/reverse untuk lawan bicara, insert untuk petunjuk yang betul-betul menambah informasi. Jangan menyisipkan shot hanya untuk variasi.
+- Gunakan pergerakan aktor yang memulai/mengakhiri tindakan pada waktu bermakna; pilih depan/rear/profil, bukan semuanya terlihat dari samping. Dialog merupakan teks sampai pengguna memberi rekaman. Tidak ada TTS atau lip-sync.
+- Lihat `schemas/` dan `docs/authoring.md` untuk yang benar-benar dirender. Buat preview, periksa frame sebelum/saat/sesudah aksi, dan putar hasil decode. Lalu lintas kamera, tatapan, gerak, skala kaki/lantai, keterbacaan caption, dan estetika tetap penilaian editor.
+- `plan → review → stills/--proxy → revisi → approve → render → validate --decode`. Approval harus mencatat reviewer/sidik yang benar, tidak boleh menyatakan user menyetujui jika tidak. Jaga file sumber dan asset di episode itu. Jangan sertakan video rujukan, merek, tulisan, pemeran, musik atau dialog rujukan dalam karya baru.

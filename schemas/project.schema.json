@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "width": {
+      "const": 1080
+    },
+    "height": {
+      "const": 1920
+    },
+    "fps": {
+      "enum": [
+        24,
+        30
+      ]
+    },
+    "palette": {
+      "enum": [
+        "magrib",
+        "late_dusk"
+      ]
+    },
+    "captions": {
+      "enum": [
+        "burn",
+        "sidecar",
+        "off"
+      ]
+    },
+    "caption_limit_cps": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 30
+    }
+  },
+  "required": [
+    "schema_version",
+    "width",
+    "height",
+    "fps",
+    "palette",
+    "captions",
+    "caption_limit_cps"
+  ],
+  "additionalProperties": false
+}

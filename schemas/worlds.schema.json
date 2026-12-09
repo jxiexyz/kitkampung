@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+      },
+      "extent": {
+        "type": "number",
+        "minimum": 30,
+        "maximum": 150
+      },
+      "wind": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "bounds": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "spacing": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.16,
+                "maximum": 5
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "plant_height": {
+              "type": "number",
+              "minimum": 0.04,
+              "maximum": 0.8
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999
+            },
+            "water": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "id",
+            "bounds"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 0,
+        "maxItems": 12
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2,
+              "maxItems": 50
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.35,
+              "maximum": 10
+            },
+            "rise": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.6
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "id",
+            "points",
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 0,
+        "maxItems": 24
+      },
+      "ground": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 3,
+              "maxItems": 64
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.6
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "id",
+            "points"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 0,
+        "maxItems": 24
+      },
+      "objects": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "kind": {
+              "enum": [
+                "bamboo",
+                "tree",
+                "house",
+                "bell",
+                "marker"
+              ]
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -150,
+                "maximum": 150
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 25
+            },
+            "spread": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 11
+            },
+            "stems": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 13
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999
+            },
+            "leaf_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "stem_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "rise": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.2
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 16
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "wall": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "roof": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "swing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "ring_on": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 720
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 2.5
+            },
+            "ribbon": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "wood": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "span": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 3
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "at"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "tree",
+                      "bamboo"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "height"
+                ]
+              }
+            }
+          ]
+        },
+        "minItems": 0,
+        "maxItems": 130
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 1,
+  "maxItems": 20
+}

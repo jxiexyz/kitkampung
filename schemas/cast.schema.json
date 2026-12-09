@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 600
+      },
+      "height": {
+        "type": "number",
+        "minimum": 0.73,
+        "maximum": 2.22
+      },
+      "build": {
+        "type": "number",
+        "minimum": 0.68,
+        "maximum": 1.28
+      },
+      "skin": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "shirt": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "bottom": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "hair_color": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "shoe": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "garment": {
+        "enum": [
+          "skirt",
+          "trousers",
+          "shorts"
+        ]
+      },
+      "hair": {
+        "enum": [
+          "crop",
+          "tie",
+          "long"
+        ]
+      },
+      "pattern": {
+        "enum": [
+          "plain",
+          "dots"
+        ]
+      },
+      "blink_offset": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 140
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "height",
+      "skin",
+      "shirt",
+      "bottom",
+      "hair_color"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 1,
+  "maxItems": 24
+}
