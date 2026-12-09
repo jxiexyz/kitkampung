@@ -88,6 +88,9 @@ def load(ep):
     for w in worlds.values():
         furniture(w)
         place.check(w)
+        if w.get('weather'):
+            from .weather import validate as weather_validate
+            weather_validate(w)
         check_objects(w.get('objects',[]))
         check_stilt(w.get('objects',[]))
         from .pov import portable
@@ -98,7 +101,7 @@ def load(ep):
             if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
                 raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
         if any(o['kind'] in timber.ENCLOSURES for o in w.get('objects',[])):bilik_worlds.add(w['id'])
-        if w.get('dressing') or w.get('yard') or any('mount' in o for o in w.get('objects',[])) or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
+        if w.get('ground_cover') or w.get('dressing') or w.get('yard') or any('mount' in o for o in w.get('objects',[])) or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
     ids(treat['shots'],'shots')
     zoom_elapsed=0.
     for s in treat['shots']:
@@ -166,6 +169,9 @@ def load(ep):
     from .door import verify as verify_door
     verify_door(project,cast,treat,facing_worlds,worlds)
     seconds=sum(round(s['duration']*project['fps']) for s in treat['shots'])/project['fps']
+    if any(w.get('weather') for w in worlds.values()):
+        from .weather import check_timeline as weather_timeline
+        weather_timeline(worlds,treat,project['fps'])
     for b in treat.get('audio',[]):
         private_file(ep,b['file'])
         if b['start']>=seconds or b['start']+b.get('duration',0)>seconds+.001:

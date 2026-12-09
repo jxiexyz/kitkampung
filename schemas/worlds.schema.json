@@ -1,6 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "array",
+  "$defs": {
+    "weather_xz": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "number", "minimum": -192, "maximum": 192}
+    },
+    "cover_zone": {
+      "type": "array", "minItems": 3, "maxItems": 10,
+      "items": {
+        "type": "array", "minItems": 2, "maxItems": 2,
+        "items": {"type": "number", "minimum": -160, "maximum": 160}
+      }
+    }
+  },
   "items": {
     "type": "object",
     "properties": {
@@ -453,6 +466,57 @@
             }
           ]
         }
+      },
+      "weather": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "profile": {"enum": ["overcast", "rain", "wind", "lightning", "storm"]},
+          "strength": {"type": "number", "minimum": 0, "maximum": 1},
+          "direction": {"type": "number", "minimum": -180, "maximum": 360},
+          "seed": {"type": "integer", "minimum": 0, "maximum": 65535},
+          "bounds": {
+            "type": "array", "minItems": 2, "maxItems": 2,
+            "items": {"$ref": "#/$defs/weather_xz"}
+          },
+          "keys": {
+            "type": "array", "minItems": 1, "maxItems": 24,
+            "items": {"type": "object", "additionalProperties": false, "properties": {
+              "t": {"type": "number", "minimum": 0},
+              "strength": {"type": "number", "minimum": 0, "maximum": 1},
+              "ease": {"enum": ["linear","smooth","hold"]}
+            }, "required": ["t","strength"]}
+          },
+          "lightning": {
+            "type": "array", "minItems": 1, "maxItems": 24,
+            "items": {"type": "object", "additionalProperties": false, "properties": {
+              "t": {"type": "number", "minimum": 0},
+              "at": {"$ref": "#/$defs/weather_xz"},
+              "height": {"type": "number", "minimum": 9, "maximum": 36},
+              "energy": {"type": "number", "minimum": 0.1, "maximum": 1},
+              "bolt": {"type": "boolean"}
+            }, "required": ["t","at"]}
+          }
+        },
+        "required": ["profile"]
+      },
+      "ground_cover": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "context": {"enum": ["home_yard", "garden", "cemetery", "trail"]},
+          "regions": {
+            "type": "array", "minItems": 1, "maxItems": 6,
+            "items": {"$ref": "#/$defs/cover_zone"}
+          },
+          "exclude": {
+            "type": "array", "maxItems": 24,
+            "items": {"$ref": "#/$defs/cover_zone"}
+          },
+          "density": {"type": "number", "minimum": 0, "maximum": 1},
+          "patch_scale": {"type": "number", "minimum": 0.65, "maximum": 1.6},
+          "seed": {"type": "integer", "minimum": 0, "maximum": 65535}
+        },
+        "required": ["context", "regions"]
       },
       "earth_material": {
         "type": "object",

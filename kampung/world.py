@@ -87,6 +87,14 @@ class World:
                 self.canopies[o['id']]=(stems,clusters,leaves)
         from .dressing import compile_world
         self.dressing=compile_world(self)
+        self.weather=None
+        if data.get('weather'):
+            from .weather import Climate
+            self.weather=Climate(self)
+        self.cover=None
+        if data.get('ground_cover'):
+            from .ground_cover import Cover
+            self.cover=Cover(self,data['ground_cover'])
 
     def path_support(self,at,continuous=False):
         for stage in self.decks:
@@ -109,6 +117,9 @@ class World:
         soil=self.data.get('earth_material')
         if soil:
             from . import earth
+            if self.weather:
+                rain=self.weather.conditions(t).rain
+                if rain:soil={**soil,'damp':min(1.,soil.get('damp',.15)+.41*rain)}
             p={**p,'soil':earth.tone(soil,p)}
         d=ImageDraw.Draw(img); w,h=img.size
         horizon=c.horizon;dx,dz,_=c.basis
@@ -124,6 +135,9 @@ class World:
                 from .timber_art import paint_yard
                 paint_yard(d,c,p,self.yard,soil)
             if soil:earth.paint(img,c,p,self)
+            if self.cover:
+                from .ground_cover import paint
+                paint(img,c,p,self.cover,t,wind,weather=self.weather)
             return d
         # Hills are distant backdrops with minute lateral drift; foreground below is projected.
         for i in range(3):
@@ -150,6 +164,9 @@ class World:
             from .timber_art import paint_yard
             paint_yard(d,c,p,self.yard,soil)
         if soil:earth.paint(img,c,p,self)
+        if self.cover:
+            from .ground_cover import paint
+            paint(img,c,p,self.cover,t,wind,weather=self.weather)
         return d
 
     def field(self,d,c,p,t,wind,f,rows):
@@ -225,11 +242,15 @@ class World:
         bamboo=colour(o.get('stem_color',p['bamboo']))
         tree=o['kind']=="tree"
         gust=wind*(math.sin(t*1.14+z*.8+x*.15)*.44+.56)
+        climate=self.weather
+        wx,wz=climate.wind_field(t,(x,z)) if climate else (0.,0.)
         for a,b,tall,zz,var in q[0]:
             sw=gust*tall*.068
             foot=self.path_support((x+a,z+zz)) if self.yard else 0.
-            pts=[(x+a,foot,z+zz),(x+a*.6+b*.40+sw*.29,floor+tall*.48,z+zz),
-                 (x+b+sw,floor+tall,z+zz)]
+            k=.175*tall if climate else 0.
+            pts=[(x+a,foot,z+zz),
+                 (x+a*.6+b*.40+sw*.29+wx*k*.225,floor+tall*.48,z+zz+wz*k*.225),
+                 (x+b+sw+wx*k,floor+tall,z+zz+wz*k)]
             stem=faded(tint(bamboo,p['bund_edge'],var*.38),p,depth,.53)
             dia=(.19 if tree else .061)*scale
             line(d,c,pts,stem,dia*(.9+.35*var))
@@ -238,11 +259,14 @@ class World:
             if not tree and scale>22:
                 for i in range(1,8):
                     phase=i*.114; y=floor+tall*phase
-                    px=x+a+(b-a)*phase+sw*phase*phase
-                    line(d,c,[(px-.035,y,z+zz),(px+.05,y+.012,z+zz)],stem,1.)
+                    px=x+a+(b-a)*phase+(sw+wx*k)*phase*phase
+                    pz=z+zz+wz*k*phase*phase
+                    line(d,c,[(px-.035,y,pz),(px+.05,y+.012,pz)],stem,1.)
         for ox,y,zz,span,var,sh in q[1]:
-            px=x+ox+gust*y*.066
-            pivot=c.point((px,y+floor,z+zz))
+            carry=.175*h*(y/h)**1.75 if climate else 0.
+            sprig=.042*y*math.hypot(wx,wz)*math.sin(t*2.57+ox*1.21+zz)
+            px=x+ox+gust*y*.066+wx*carry+sprig
+            pivot=c.point((px,y+floor,z+zz+wz*carry))
             if pivot is None:continue
             xx,yy=pivot
             ss=span*scale

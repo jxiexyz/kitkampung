@@ -43,6 +43,9 @@ class Renderer:
         else:
             custom=rimba_look.enabled(p)
             img=rimba_look.sky_plate(c,p,world.data) if custom else sky(w,h,p,c.horizon,c.basis[0])
+            climate=world.weather
+            weather=climate.conditions(elapsed) if climate else None
+            if climate:img=climate.sky(img,c,p,elapsed,weather)
             d=world.landscape(img,c,p,elapsed,wind)
             bilik_decks=[a for a in world.decks if a.source['kind'] in timber.ENCLOSURES]
             def bilik_host(x,z):
@@ -153,6 +156,22 @@ class Renderer:
                     mask=glazing(host)
                     if mask is not None:objects.append((window_depth(host,depth),5,(actor,mask)))
                 else:objects.append((depth,1,actor))
+            if climate and weather.rain:
+                from .weather import paint_rain
+                showers=climate.streaks(world,c,elapsed,weather)
+                if inside:
+                    # Inside the shell the ordinary exterior mask looks the other
+                    # way. Project the actual open apertures from the room side.
+                    holes=(bilik.openings(inside) if inside in bilik_decks else ())
+                    polys=[c.polygon(bilik.rectangle(inside,o.side,*o.spans,o.bottom,o.top)) for o in holes if o.open]
+                    if showers and any(len(poly)>=3 for poly in polys):
+                        mask=Image.new('L',img.size);md=ImageDraw.Draw(mask)
+                        for poly in polys:
+                            if len(poly)>=3:md.polygon(poly,fill=255)
+                        outer=[row for _,band in sorted(showers,reverse=True) for row in band]
+                        paint_rain(img,outer,p,mask)
+                else:
+                    objects.extend((depth,7,band) for depth,band in showers)
             def mouth(actor):
                 return self.speech.sample(shot['id'],actor['id'],t) if self.speech else None
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
@@ -186,6 +205,7 @@ class Renderer:
                         layer=img.copy()
                         door_art.paint(ImageDraw.Draw(layer),c,p,leaf,angle,press)
                         img.paste(layer,(0,0),mask)
+                elif kind==7:paint_rain(img,v,p)
                 elif v['kind'] in timber.ENCLOSURES:
                     host=next(a for a in bilik_decks if a.source['id']==v['id'])
                     walkers=[(state(a,t)[0],self.cast[a['id']]['height']) for a in shot['actors']
@@ -198,6 +218,9 @@ class Renderer:
                         ox,oz=v['at']
                         rimba_look.lamp_halo(img,c,p,v,world.path_support((ox,oz)))
                     world.paint_object(d,c,p,v,elapsed,wind)
+            if climate:
+                from .weather import illuminate
+                img=illuminate(img,weather,inside is not None)
             if holds:pov_art.paint(img,holds,p,self.cast[observer])
             img=grade(img,p)
         edge=min(.58,shot['duration']*.25)
