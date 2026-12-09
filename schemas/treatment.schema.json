@@ -164,7 +164,23 @@
                           "look",
                           "call",
                           "point",
-                          "hold"
+                          "hold",
+                          "bed_sit",
+                          "crouch_down",
+                          "crouch_up",
+                          "crouched",
+                          "get_up",
+                          "lie_down",
+                          "reach_hold",
+                          "reach_low",
+                          "ready",
+                          "seated",
+                          "sit_down",
+                          "sleep",
+                          "stand_up",
+                          "startle",
+                          "straighten",
+                          "wake"
                         ]
                       },
                       "face": {
@@ -178,6 +194,11 @@
                       "target": {
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                      },
+                      "seconds": {
+                        "type": "number",
+                        "minimum": 0.22,
+                        "maximum": 5.0
                       }
                     },
                     "required": [
@@ -189,6 +210,16 @@
                   },
                   "minItems": 1,
                   "maxItems": 30
+                },
+                "contact": {
+                  "enum": [
+                    "terrain"
+                  ]
+                },
+                "step_m": {
+                  "type": "number",
+                  "minimum": 0.22,
+                  "maximum": 0.59
                 }
               },
               "required": [
@@ -213,7 +244,9 @@
           "palette": {
             "enum": [
               "magrib",
-              "late_dusk"
+              "late_dusk",
+              "rimba_night",
+              "rimba_day"
             ]
           },
           "wind": {
@@ -289,6 +322,10 @@
             },
             "minItems": 0,
             "maxItems": 24
+          },
+          "focus_part": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,48}$"
           }
         },
         "required": [

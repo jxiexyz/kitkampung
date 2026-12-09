@@ -31,7 +31,7 @@ def measure_lines(text,w):
     f=font(round(.040*w))
     return token_lines(enumerate(text.split()),f.getlength,w*.72)
 
-def paint(img,cues,t):
+def paint(img,cues,t,rimba=False):
     active=None
     row=next((b for b in cues if b['start']<=t<b['end']),None)
     if row is None:return
@@ -50,6 +50,7 @@ def paint(img,cues,t):
         for j,(idx,word) in enumerate(a):
             co='#f0dfc7' if active is None or idx<=active else '#c9b1a5'
             if active is not None and idx==active:co='#ffd094'
+            if rimba:co=('#f5f1e8' if active is None or idx<=active else '#b6b4af') if idx!=active else '#fff7e4'
             offset=f.getlength(' '.join(b[1] for b in a[:j])+(' ' if j else ''))
             d.text((start+offset,y+i*line),word,font=f,fill=co,anchor='lm',stroke_width=max(1,w//465),stroke_fill='#382c35')
 

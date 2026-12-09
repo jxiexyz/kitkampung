@@ -67,6 +67,75 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 140
+      },
+      "parts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+            },
+            "kind": {
+              "enum": [
+                "polygon",
+                "ellipse"
+              ]
+            },
+            "anchor": {
+              "enum": [
+                "head",
+                "torso",
+                "hip",
+                "near_hand",
+                "far_hand"
+              ]
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -0.25,
+                  "maximum": 0.25
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2,
+              "maxItems": 18
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "views": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "front",
+                  "rear",
+                  "left",
+                  "right"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "anchor",
+            "points",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 16
       }
     },
     "required": [

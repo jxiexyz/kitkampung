@@ -5,9 +5,11 @@ import shutil
 import subprocess
 from PIL import Image,ImageDraw
 from .actor import paint_actor,state
+from .poses import active,SEAT,BED
 from .camera import Camera
 from .motion import clamp
-from .style import grade,sky,palette
+from .style import grade,sky,palette,ROOT,json_read
+from . import rimba_look
 from .world import World
 from .captions import paint,srt
 
@@ -15,7 +17,7 @@ class Renderer:
     def __init__(self,project,cast,worlds):
         self.project=project;self.cast=cast
         self.worlds={k:World(w) for k,w in worlds.items()}
-        names={project['palette'],'magrib','late_dusk'}
+        names=set(json_read(ROOT/'configs'/'palettes.json'))
         self.palettes={name:palette(name) for name in names}
     def frame(self,shot,t,elapsed, size=None, subtitles=True):
         w,h=size or (self.project['width'],self.project['height'])
@@ -26,18 +28,48 @@ class Renderer:
         if shot['type']=='black':
             img=Image.new('RGB',(w,h),'#141018')
         else:
-            img=sky(w,h,p,c.horizon,c.basis[0])
+            custom=rimba_look.enabled(p)
+            img=rimba_look.sky_plate(c,p,world.data) if custom else sky(w,h,p,c.horizon,c.basis[0])
             d=world.landscape(img,c,p,elapsed,wind)
+            if custom:
+                img=rimba_look.mist(img,c,p,world.data);d=ImageDraw.Draw(img)
+                rimba_look.bulbs(img,c,p,[o for o in world.objects.values() if o['kind']=='practical'])
+                for a in shot['actors']:
+                    at,*_=state(a,t)
+                    rimba_look.cast_shadow(d,c,p,world,at,self.cast[a['id']]['height'])
+            inside=next((a for a in world.decks if a.inside(c.eye)),None)
+            def placed_inside(x,z):
+                if inside is None:return False
+                a,b=inside.inverse(x,z)
+                return abs(a)<inside.hw and abs(b)<inside.hd
             objects=[]
             for ob in world.objects.values():
                 x,z=ob['at']
-                objects.append((c.depth((x,0,z)),0,ob))
+                depth=c.depth((x,0,z))
+                if inside:
+                    if ob['id']==inside.source['id']:
+                        depth+=1000.
+                    elif not placed_inside(x,z):
+                        # Exterior stage is composited behind the sealed cabin walls.
+                        depth+=2000.
+                objects.append((depth,0,ob))
             for actor in shot['actors']:
                 (x,z),*_ = state(actor,t)
-                objects.append((c.depth((x,0,z)),1,actor))
+                depth=c.depth((x,0,z))
+                if inside and not placed_inside(x,z):depth+=2000.
+                action,event,_,_=active(actor,t)
+                if action in SEAT or action in BED or (action=='ready' and event.get('target')):
+                    ox,oz=world.objects[event['target']]['at']
+                    # Keep the occupant over the furniture; the backrest is a separate drawn plane.
+                    depth=min(depth,c.depth((ox,0,oz))-.001)
+                objects.append((depth,1,actor))
             for _,kind,v in sorted(objects,key=lambda v:v[0],reverse=True):
                 if kind:paint_actor(d,c,p,world,self.cast[v['id']],v,t)
-                else:world.paint_object(d,c,p,v,elapsed,wind)
+                else:
+                    if custom and v['kind']=='practical':
+                        ox,oz=v['at']
+                        rimba_look.lamp_halo(img,c,p,v,world.path_support((ox,oz)))
+                    world.paint_object(d,c,p,v,elapsed,wind)
             img=grade(img,p)
         edge=min(.58,shot['duration']*.25)
         cut=shot.get('cut')
@@ -46,7 +78,7 @@ class Renderer:
         elif cut=='fade_from_black' and t<edge:
             img=Image.blend(img,Image.new("RGB",img.size,'#141018'),1-clamp(t/edge))
         if subtitles and self.project['captions']=='burn':
-            paint(img,shot.get('captions',[]),t)
+            paint(img,shot.get('captions',[]),t, rimba=rimba_look.enabled(p))
         return img
 
 def binaries(*spec):

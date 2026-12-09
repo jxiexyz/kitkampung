@@ -1,0 +1,110 @@
+"""Distance-driven step marks on the real authored ground, not a blanket lift."""
+from math import floor,sin,pi,sqrt,dist
+from .motion import sample,distance,clamp,ease
+from .poses import unit,mul,V,up,lerp,chain,active,MOTIONS
+
+def want(actor,t):
+    return actor.get('contact')=='terrain' and active(actor,t)[0] not in MOTIONS
+
+def along(keys,d):
+    path=[p['at'] for p in keys]
+    for a,b in zip(path,path[1:]):
+        l=dist(a,b)
+        if l<1e-7:continue
+        if d<=l:return lerp(a,b,clamp(d/l))
+        d-=l
+    return tuple(path[-1])
+
+def tangent(keys,d,fallback):
+    x,z=along(keys,d-.045);y,w=along(keys,d+.045)
+    return unit((y-x,0.,w-z),fallback)
+
+def foot(world,keys,d,phase,spacing,h,side,fallback):
+    lead=spacing*phase
+    q=(d+lead)/(2*spacing)
+    cycle=floor(q);u=q-cycle
+    base=cycle*2*spacing-lead
+    # Hold an exact world mark during stance. Curve only the foot that has released.
+    def pin(s):
+        x,z=along(keys,s); f=tangent(keys,s,fallback)
+        r=(f[2],0.,-f[0]);x+=side*.069*h*r[0];z+=side*.069*h*r[2]
+        return x,world.path_support((x,z)),z
+    L=pin(base+spacing*.57)
+    if u<=.60:return L,True
+    R=pin(base+spacing*2.57)
+    e=ease((u-.60)/.40,'smooth')
+    arc=sin(e*pi)
+    x,_,z=lerp(L,R,e)
+    y=L[1]*(1-e)+R[1]*e+.059*h*arc
+    midpoint=world.path_support((x,z))
+    if 0.<e<1. and y<midpoint+.009: y=midpoint+.009+.017*h*arc
+    return (x,y,z),False
+
+def pose(world,design,actor,t,c):
+    act,event,age,u=active(actor,t)
+    h=design['height'];face=event['face']
+    dx,dz,_=c.basis
+    fx={'front':(-dx,0,-dz),'rear':(dx,0,dz),'right':(dz,0,-dx),'left':(-dz,0,dx)}[face]
+    keys=actor['path']
+    at=sample(keys,t,'at')
+    current=distance(keys,t)
+    fx=tangent(keys,current,fx)
+    right=(fx[2],0.,-fx[0])
+    stride=actor.get('step_m',.235*h)
+    moving=act=='walk' and len(keys)>1
+    marks=[];locked=[]
+    for phase,side in ((0.,-1.),(1.,1.)):
+        if moving:
+            q,hold=foot(world,keys,current,phase,stride,h,side,fx)
+        else:
+            a,b=at;a+=right[0]*side*.068*h;b+=right[2]*side*.068*h
+            q=(a,world.path_support((a,b)),b);hold=True
+        marks.append(q);locked.append(hold)
+    from math import cos
+    fade=min(1.,dist(sample(keys,t-.04,'at'),sample(keys,t+.04,'at'))/.065) if moving else 0.
+    phase=current/(2*stride)*2*pi
+    root_upper=world.path_support(at,continuous=True)+h*(.464+.009*fade*cos(phase*2))
+    # Calibrate hip height against currently planted feet before solving knees.
+    limits=[]
+    for j,(x0,y0,z0) in enumerate(marks):
+        xh=at[0]+right[0]*(-1 if j==0 else 1)*.06*h
+        zh=at[1]+right[2]*(-1 if j==0 else 1)*.06*h
+        radius=sqrt(max(0.,(.455*h)**2-(x0-xh)**2-(z0-zh)**2))
+        limits.append(y0+.038*h+radius)
+    hip=(at[0],min(root_upper,*limits),at[1])
+    chest=V(V(hip,up(.282*h)),fx,.026*h*fade)
+    head=V(chest,up(.128*h))
+    joints=dict(hip=hip,chest=chest,head=head,hips=[],shoulders=[],elbows=[],hands=[],knees=[],feet=[],
+        heel_y=[],closed=False,laid=0.,f=fx,r=right,up=(0.,1.,0.),support=True,contact='terrain',view=face,
+        action=act,height=h,planted=locked)
+    for j,side in enumerate((-1.,1.)):
+        foot_pos=marks[j]
+        ankle=V(foot_pos,up(.038*h))
+        a=V(hip,right,side*.060*h)
+        k,_=chain(a,ankle,.239*h,.222*h,fx)
+        shoulder=V(chest,right,side*.092*h)
+        z=(sin(phase)*side*.11*fade+.023)*h
+        if act=='call':
+            hand=V(V(shoulder,fx,.076*h),up(.084*h if j==1 else -.27*h))
+        elif act=='point' and j==1:hand=V(V(shoulder,fx,.262*h),up(-.062*h))
+        else:hand=V(V(shoulder,fx,z),up(-.266*h))
+        elbow,hand=chain(shoulder,hand,.158*h,.147*h,mul(fx,-1))
+        for key,value in dict(hips=a,shoulders=shoulder,elbows=elbow,hands=hand,knees=k,feet=ankle,heel_y=foot_pos[1]).items():
+            joints[key].append(value)
+    return joints
+
+def entries_through_walls(world,actor,duration):
+    if actor.get('contact')!='terrain':return []
+    out=[]
+    for stage in world.decks:
+        last=stage.inverse(*sample(actor['path'],0,'at'))
+        for n in range(1,161):
+            here=stage.inverse(*sample(actor['path'],duration*n/160,'at'))
+            was=abs(last[0])<stage.hw and abs(last[1])<stage.hd
+            now=abs(here[0])<stage.hw and abs(here[1])<stage.hd
+            if was!=now:
+                e=max(last[1],here[1]); cross=(last[0]+here[0])*.5
+                if not (abs(cross)<stage.doorway and min(last[1],here[1])<=-stage.hd and e<-stage.hd+.21):
+                    out.append(stage.source['id']);break
+            last=here
+    return out

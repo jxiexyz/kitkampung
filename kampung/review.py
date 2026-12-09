@@ -5,6 +5,10 @@ from .motion import sample
 from .world import World
 from .captions import measure_lines
 from .model import write
+from .pose_checks import boundary_pose
+from .poses import active,MOTIONS,pose
+from .composition import anchor
+from .terrain_motion import entries_through_walls
 
 def issues(project,cast,worlds,treat):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
@@ -12,7 +16,7 @@ def issues(project,cast,worlds,treat):
     def add(s,code,msg):warns.append(dict(shot=s['id'],code=code,message=msg))
     if shots[0]['type'] not in ('establish','wide'):
         add(shots[0],'OPEN_WITH_PLACE','Confirm first shot establishes the place before any close-up.')
-    previous=None
+    previous=None; on=0.
     for s in shots:
         dur=s['duration']; world=locations[s['world']]
         for cap in s.get('captions',[]):
@@ -32,7 +36,11 @@ def issues(project,cast,worlds,treat):
                 if a['id'] in actors:
                     p,q=a['path'][-1]['at'],actors[a['id']]['path'][0]['at']
                     if math.dist(p,q)>.85:add(s,'ACTOR_JUMP',f"{a['id']} shifts {math.dist(p,q):.2f} m off-cut without a reason.")
+                    ba,bb=boundary_pose(a,True),boundary_pose(actors[a['id']])
+                    if ba!=bb:add(s,'POSE_JUMP',f"{a['id']} changes rest/support across the cut ({ba[0]} → {bb[0]}). Show the transition or document the ellipsis.")
         for person in actors.values():
+            for building in entries_through_walls(world,person,dur):
+                add(s,'STILT_WALL_CROSSING',f"{person['id']} crosses {building} outside its doorway.")
             for a,b in zip(person['path'],person['path'][1:]):
                 dt=b['t']-a['t']; speed=math.dist(a['at'],b['at'])/dt
                 if speed>3.0:add(s,'FAST_GROUND_TRAVEL',f"{person['id']} moves {speed:.1f} m/s; confirm intention and contact.")
@@ -47,7 +55,12 @@ def issues(project,cast,worlds,treat):
                     x,z=sample(actors[s['focus']]['path'],t,'at')
                     y=world.path_support((x,z))
                     tall=cast[s['focus']]['height']
-                    lo=c.point((x,y,z)); hi=c.point((x,y+tall,z))
+                    person=actors[s['focus']]
+                    if active(person,t)[0] in MOTIONS:
+                        joints=pose(world,cast[s['focus']],person,t,c)
+                        lo=c.point(joints['hip']);hi=c.point(joints['head'])
+                    else:
+                        lo=c.point((x,y,z));hi=c.point((x,y+tall,z))
                     if lo and hi and (.04*1080<hi[0]<.96*1080) and (hi[1]>=0 and lo[1]<=1920):
                         visible+=1
                     elif hi and 0<hi[0]<1080 and 0<hi[1]<1920 and s['type'] in ('medium','ots','reverse','insert','reveal'):
@@ -56,10 +69,13 @@ def issues(project,cast,worlds,treat):
                 else:
                     o=world.objects[s['focus']]
                     x,z=o['at']; y=o.get('height',1.)
-                    p=c.point(world.bell_tip(o,t) if o['kind']=='bell' else (x,y*.64,z))
+                    if o['kind']=='authored':
+                        p=c.point(anchor(world,o,s.get('focus_part'),on+t))
+                    else:
+                        p=c.point(world.bell_tip(o,t) if o['kind']=='bell' else (x,y*.64,z))
                     if p and .04*1080<p[0]<.96*1080 and .035*1920<p[1]<.94*1920:visible+=1
             if visible<3:add(s,'FOCUS_NOT_FRAMED',f"Focus {s['focus']} is obscured by crop or outside the sampled projection; inspect decoded frame.")
-        previous=s
+        previous=s;on+=round(s['duration']*project['fps'])/project['fps']
     return warns
 
 def write_report(ep,plan,warnings,reviewed=False):

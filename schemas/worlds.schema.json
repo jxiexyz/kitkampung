@@ -183,7 +183,13 @@
                 "tree",
                 "house",
                 "bell",
-                "marker"
+                "marker",
+                "chair",
+                "bench",
+                "bed",
+                "authored",
+                "stilt_house",
+                "practical"
               ]
             },
             "at": {
@@ -233,7 +239,7 @@
               "type": "array",
               "items": {
                 "type": "number",
-                "minimum": 0.5,
+                "minimum": 0.18,
                 "maximum": 16
               },
               "minItems": 3,
@@ -278,6 +284,201 @@
               "type": "number",
               "minimum": 0.1,
               "maximum": 3
+            },
+            "yaw": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "head_end": {
+              "enum": [
+                "negative",
+                "positive"
+              ]
+            },
+            "material": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "cloth": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -8,
+                "maximum": 8
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.15,
+              "maximum": 4
+            },
+            "lift": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,48}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "polygon",
+                      "line",
+                      "box"
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -8,
+                        "maximum": 8
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "minItems": 2,
+                    "maxItems": 42
+                  },
+                  "stroke": {
+                    "type": "number",
+                    "minimum": 0.006,
+                    "maximum": 0.16
+                  },
+                  "anchor": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -8,
+                      "maximum": 8
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "pivot": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -8,
+                      "maximum": 8
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "axis": {
+                    "enum": [
+                      "y",
+                      "z"
+                    ]
+                  },
+                  "turn": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "t": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 720
+                        },
+                        "deg": {
+                          "type": "number",
+                          "minimum": -720,
+                          "maximum": 720
+                        },
+                        "ease": {
+                          "enum": [
+                            "smooth",
+                            "linear",
+                            "hold"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "t",
+                        "deg"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 2,
+                    "maxItems": 30
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "points",
+                  "color"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 48
+            },
+            "elevation": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 1.65
+            },
+            "porch": {
+              "type": "number",
+              "minimum": 0.45,
+              "maximum": 1.9
+            },
+            "stairs": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "number",
+                  "minimum": 0.62,
+                  "maximum": 2.3
+                },
+                "run": {
+                  "type": "number",
+                  "minimum": 0.89,
+                  "maximum": 4.2
+                },
+                "steps": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "width",
+                "run",
+                "steps"
+              ],
+              "additionalProperties": false
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 5.5
             }
           },
           "required": [
@@ -303,11 +504,128 @@
                   "height"
                 ]
               }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "chair",
+                      "bench",
+                      "bed"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "dimensions"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "house"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "dimensions": {
+                    "items": {
+                      "minimum": 0.5
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "authored"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "parts"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "parts"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "stilt_house"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "dimensions",
+                  "elevation",
+                  "porch",
+                  "stairs"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "practical"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "height",
+                  "radius",
+                  "intensity"
+                ]
+              }
             }
           ]
         },
         "minItems": 0,
         "maxItems": 130
+      },
+      "atmosphere": {
+        "type": "object",
+        "properties": {
+          "mist": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "moon_yaw": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "moon_elevation": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 55
+          },
+          "moon_strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
       }
     },
     "required": [

@@ -4,6 +4,18 @@ Kit produksi animasi **9:16 native** untuk cerita kampung bergambar: cahaya magr
 
 Demo **Lonceng di Pematang**: Sari menyusul Bayu di pematang, Bayu mendengar bunyi, lalu insert membedakan lonceng yang bergerak dari pita yang tetap diam. Cerita, tokoh, bentuk, dan audio contoh dibuat untuk kit ini. Video referensi tidak disertakan. Pembahasan referensi ada di [docs/reference-breakdown.md](docs/reference-breakdown.md).
 
+## Pilihan gaya Rimba
+
+Gunakan rimba_night atau rimba_day untuk kontras malam biru/pelita kecil dan pagi yang hangat, kanopi berlapis, rumah panggung dengan tangga dan ruang dalam. [Pengaturan gaya dan pijakan](docs/rimba-style.md) · [bedah referensi](docs/rimba-reference-breakdown.md). Palet lama tetap tersedia.
+
+## Workbench cerita dan bukti visual
+
+Agen bisa menulis sendiri pertanyaan cerita, eskalasi, dan payoff, lalu menautkan tiap beat ke tindakan atau benda yang benar-benar harus terlihat. Gunakan brief, storyboard, review dan learn untuk melihat bukti frame, memperbaiki satu shot, dan membawa pelajaran yang sudah diverifikasi ke brief lain yang relevan. [Panduan editorial dan properti kustom](docs/editorial-workbench.md).
+
+## Gerak duduk, tidur, dan aksi harian
+
+Kursi, bangku dan dipan menjadi tumpuan rig yang sama dengan permukaan pada gambar. Ada transisi duduk/berdiri, rebah/tidur/terbangun/turun, jongkok, raih rendah, dan kaget. Lihat [panduan preset dan tumpuan](docs/movement-library.md). Untuk contoh: python main.py motion-demo --episode jeda.
+
 ## Jalankan
 
 Perlu Python 3.10+ serta FFmpeg/ffprobe dengan encoder libx264 pada PATH.

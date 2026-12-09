@@ -2,6 +2,9 @@
 import math
 from .motion import action_at, clamp, distance, sample, mix
 from .style import tint, colour
+from .poses import MOTIONS
+from .composition import paint_actor_parts
+from . import rimba_look,terrain_motion
 
 VIEWS=("front","rear","left","right")
 ACTIONS=("idle","walk","look","call","point","hold")
@@ -18,6 +21,10 @@ def state(actor,t):
 
 def paint_actor(d,c,p,world,design,actor,t):
     at,view,act,rel,phase,amp=state(actor,t)
+    if act in MOTIONS or terrain_motion.want(actor,t):
+        from .posed_actor import paint
+        paint(d,c,p,world,design,actor,t)
+        return
     x,z=at; y=world.path_support(at)
     h=design['height']
     root=(x,y,z); xy=c.point(root)
@@ -29,7 +36,7 @@ def paint_actor(d,c,p,world,design,actor,t):
     dep=c.depth(root)
     # Skin, cloth and edges remain readable; color temperature merges through distance.
     al=min(.36,max(0,dep-7)*.011)
-    def local(co):return tint(colour(co),p['haze'],al)
+    def local(co):return rimba_look.actor(p,tint(colour(co),p['haze'],al))
     skin=local(design['skin']); top=local(design['shirt']); bot=local(design['bottom'])
     hair=local(design['hair_color']); paper=local(p['ink'])
     seam=tint(top,paper,.25); skinshade=tint(skin,paper,.22)
@@ -176,3 +183,7 @@ def paint_actor(d,c,p,world,design,actor,t):
     ellipse(*f,.021,.027,skin,paper)
     stroke([a,(mix(a[0],b[0],.52),mix(a[1],b[1],.52))],top,.070)
     stroke([(mix(a[0],b[0],.49)-.018,mix(a[1],b[1],.49)),(mix(a[0],b[0],.49)+.018,mix(a[1],b[1],.49))],seam,.009)
+    if design.get('parts'):
+        an={'head':pt(hx,heady),'torso':pt(lean,shoulder-.104),'hip':pt(0.,hips),
+            'near_hand':pt(*arm(1)[-1]),'far_hand':pt(*arm(0)[-1])}
+        paint_actor_parts(d,design,view,an,s,local)

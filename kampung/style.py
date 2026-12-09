@@ -11,7 +11,7 @@ def colour(v): return ImageColor.getrgb(v) if isinstance(v,str) else v
 def tint(a,b,t): return tuple(round(x+(y-x)*t) for x,y in zip(colour(a),colour(b)))
 def palette(name):
     raw=json_read(ROOT/"configs/palettes.json")[name]
-    return {k:colour(v) for k,v in raw.items()}
+    return {k:colour(v) if isinstance(v,str) and v.startswith('#') else v for k,v in raw.items()}
 
 @lru_cache(maxsize=6)
 def mask(w,h):

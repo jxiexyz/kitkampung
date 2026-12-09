@@ -10,6 +10,7 @@ from .model import episode,load,plan,compiled,write,private_file
 from .review import issues,write_report
 from .render import Renderer,render_video,binaries,run
 from .style import ROOT,json_read
+from . import editorial,feedback
 
 def init(ep):
     ep.mkdir(parents=True,exist_ok=False)
@@ -20,10 +21,14 @@ def init(ep):
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','plan','review','stills','approve','render','validate'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
         if cmd=='render':b.add_argument('--proxy',action='store_true',help="Fast 450×800 review, never marketed as native master")
-        if cmd=='stills':b.add_argument('--native',action='store_true')
+        if cmd in ('stills','storyboard'):b.add_argument('--native',action='store_true')
+        if cmd=='learn':
+            for flag in ('beat','reviewer','category','problem','correction','issue','resolve','verification'):
+                b.add_argument('--'+flag)
+            b.add_argument('--reuse',action='store_true',help='Opt in to relevance matching for future local briefs after verification')
         if cmd=='validate':b.add_argument('--decode',action='store_true')
         if cmd=='approve':b.add_argument('--by',required=True);b.add_argument('--note',required=True)
     return p
@@ -59,15 +64,47 @@ def main(argv=None):
         ep=episode(args.episode)
         if args.command=='init':
             init(ep);print(ep);return 0
-        if args.command=='demo':
-            from examples.demo import demo
+        if args.command in ('demo','motion-demo'):
+            if args.command=='motion-demo':
+                from examples.movement import demo
+            else:
+                from examples.demo import demo
             demo(ep);print(ep);return 0
         if args.command=='plan':
             p=plan(ep);print(f"{len(p['timeline'])} shots, {p['frames']} frames. Source fingerprint {p['source_hash'][:12]}")
             return 0
+        if args.command=='brief':
+            vals=load(ep)
+            ed=editorial.optional(ep)
+            if ed:
+                h=plan(ep)
+                match=feedback.relevant(ep,ed['tags'],{b['evidence']['target']['kind'] for b in ed['beats']})
+                result={k:ed[k] for k in ('title','goal','stakes','question','ending_image','tags')}
+                result.update(source_hash=h['source_hash'],beat_evidence=editorial.evaluate(ed,*vals,h),
+                              reusable_lessons=match,review_scope='Authored intent and geometric checks, not a story quality verdict.')
+            else:
+                from .model import source_hash
+                result=dict(source_hash=source_hash(ep),reusable_lessons=[],status='outline_only',
+                    author_next='Write editorial.json: story goal/stakes/question, causal beats, payoff, and visible evidence. See docs/editorial-workbench.md.')
+            write(ep/'build'/'brief.json',result)
+            print(json.dumps(result,ensure_ascii=False,indent=2));return 0
         p=compiled(ep);vals=load(ep); project,cast,worlds,treatment=vals
-        if args.command=='review':
+        ed=editorial.optional(ep)
+        if args.command=='storyboard':
+            if not ed:raise ValueError('storyboard needs editorial.json; use stills for episodes without an editorial track')
+            doc=editorial.storyboard(ep,ed,*vals,p,native=args.native)
+            print(f"Storyboard: {len(doc['evidence'])} checked evidence frames in build/storyboard.")
+        elif args.command=='learn':
+            if args.resolve:
+                note=feedback.resolve(ep,p,args.resolve,args.reviewer,args.verification)
+            else:
+                note=feedback.learn(ep,p,args.beat,args.reviewer,args.category,args.problem,args.correction,args.reuse,args.issue)
+            print(json.dumps(note,ensure_ascii=False,indent=2))
+        elif args.command=='review':
             w=issues(*vals)
+            if ed:
+                for e in editorial.evaluate(ed,*vals,p):
+                    w += [dict(shot=e['shot'],code=q,message=f"{e['beat']}: {e['must_read']}") for q in e['issues']]
             a=ep/'build'/'approval.json'
             report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'])
             print(json.dumps(report,ensure_ascii=False,indent=2))
@@ -81,6 +118,15 @@ def main(argv=None):
         elif args.command=='approve':
             r=json_read(private_file(ep,'build/review.json'))
             if r['source_hash']!=p['source_hash']:raise ValueError("review is stale")
+            if ed:
+                evidence=editorial.fresh_storyboard(ep,p)
+                proxy=json_read(private_file(ep,'build/proxy-render.json'))
+                d=private_file(ep,'final/preview.mp4')
+                if proxy['source_hash']!=p['source_hash'] or proxy['sha256']!=file_hash(d):
+                    raise ValueError("proxy is stale or modified; review a new proxy")
+                blockers={'EVIDENCE_OUTSIDE_SAFE_FRAME','EVIDENCE_TOO_SMALL','ACTION_NOT_ACTIVE'}
+                invalid=[e['beat'] for e in evidence['evidence'] if blockers.intersection(e['issues'])]
+                if invalid:raise ValueError("reframe or retime required evidence before approval: "+', '.join(invalid))
             if not args.by.strip() or not args.note.strip():raise ValueError("explicit reviewer name and note required")
             write(ep/'build'/'approval.json',dict(source_hash=p['source_hash'],by=args.by,note=args.note))
             print(f"Approved exact plan {p['source_hash'][:12]} as {args.by}.")
@@ -88,11 +134,12 @@ def main(argv=None):
             if not args.proxy:
                 a=json_read(private_file(ep,'build/approval.json'))
                 if a['source_hash']!=p['source_hash']:raise ValueError("approval is stale; review and approve revised sources")
+                if ed:editorial.fresh_storyboard(ep,p)
                 for cue in treatment.get('audio',[]):
                     if not (ep/cue['file']).is_file():raise ValueError(f"missing audio: {cue['file']}")
             output=render_video(ep,p,*vals,proxy=args.proxy)
-            if not args.proxy:
-                write(ep/'build'/'native-render.json',dict(source_hash=p['source_hash'],sha256=file_hash(output)))
+            name='proxy-render.json' if args.proxy else 'native-render.json'
+            write(ep/'build'/name,dict(source_hash=p['source_hash'],sha256=file_hash(output)))
             print(output)
         elif args.command=='validate':
             print(json.dumps(check_export(ep,p,project,args.decode),indent=2))

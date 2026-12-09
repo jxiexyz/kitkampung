@@ -3,6 +3,8 @@ import math
 import random
 from PIL import ImageDraw
 from .style import tint,colour
+from .stilt_stage import Deck
+from . import rimba_look
 
 def poly(draw,c,pts,fill):
     xy=c.polygon(pts)
@@ -24,6 +26,7 @@ class World:
     def __init__(self, data):
         self.data=data
         self.objects={o['id']:o for o in data.get('objects',[])}
+        self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind']=='stilt_house']
         self.fields=[]
         for f in data.get('fields',[]):
             rng=random.Random(f.get('seed',100))
@@ -80,7 +83,10 @@ class World:
                     leaves[n]=branches
                 self.canopies[o['id']]=(stems,clusters,leaves)
 
-    def path_support(self,at):
+    def path_support(self,at,continuous=False):
+        for stage in self.decks:
+            y=stage.support(at,continuous)
+            if y is not None:return y
         x,z=at
         for p in self.data.get("paths",[]):
             pts=p['points']; half=p['width']*.5
@@ -207,6 +213,13 @@ class World:
             xx,yy=pivot
             ss=span*scale
             if ss<1.5 or xx<-ss or xx>c.width+ss or yy<-ss or yy>c.height+ss:continue
+            if rimba_look.enabled(p):
+                base=faded(tint(foliage,p['bamboo_lit'],sh*(.25 if p['night'] else .38)),p,depth,.50)
+                if ss<4:
+                    d.ellipse((xx-ss*.68,yy-ss*.28,xx+ss*.68,yy+ss*.28),fill=base)
+                else:
+                    rimba_look.canopy_cluster(d,p,xx,yy,ss,base,var,sh>.46,t)
+                continue
             base=faded(tint(tint(foliage,p['bund_edge'],.17),p['bamboo_lit'],sh*.29),p,depth,.56)
             if ss<9:
                 d.ellipse((xx-ss*.62,yy-ss*.23,xx+ss*.62,yy+ss*.24),fill=base)
@@ -290,4 +303,17 @@ class World:
     def paint_object(self,d,c,p,o,t,wind):
         if o['kind'] in ("bamboo","tree"):self.plant(d,c,p,o,t,wind)
         elif o['kind']=="house":self.house(d,c,p,o)
+        elif o['kind'] in ("chair","bench","bed"):
+            from .furniture import draw
+            draw(d,c,p,self,o)
+        elif o['kind']=='stilt_house':
+            from .stilt_stage import draw
+            draw(d,c,p,o)
+        elif o['kind']=='practical':
+            # It is a real prop in both palettes; only night has a warm core.
+            if rimba_look.enabled(p):
+                rimba_look.practical(d,c,p,o,self.path_support(o['at']))
+        elif o['kind']=='authored':
+            from .composition import paint_world
+            paint_world(d,c,p,self,o,t)
         else:self.prop(d,c,p,o,t,wind)

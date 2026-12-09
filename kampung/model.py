@@ -8,6 +8,9 @@ from jsonschema import Draft202012Validator
 from .style import ROOT,json_read
 from .camera import Camera
 from .motion import sample
+from .pose_checks import furniture,actor_checks
+from .composition import check_objects,check_overlays
+from .stilt_stage import checks as check_stilt
 
 FILES=("project.json","cast.json","worlds.json","treatment.json","story.md")
 def write(path, value):
@@ -38,6 +41,9 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
+    ed=ep/'editorial.json'
+    if ed.exists() or ed.is_symlink():
+        h.update(b"editorial.json\0"+private_file(ep,'editorial.json').read_bytes()+b"\0")
     for cue in json_read(ep/"treatment.json").get('audio',[]):
         p=private_file(ep,cue["file"])
         h.update(cue['file'].encode()+b"\0")
@@ -64,8 +70,12 @@ def load(ep):
     if not (ep/"story.md").read_text(encoding='utf-8').strip():
         raise ValueError("story.md is empty")
     project,cast,worlds,treat=vals
+    check_overlays(cast)
     cast=ids(cast,'cast'); worlds=ids(worlds,'worlds')
     for w in worlds.values():
+        furniture(w)
+        check_objects(w.get('objects',[]))
+        check_stilt(w.get('objects',[]))
         ids([i for group in ('fields','ground','paths','objects') for i in w.get(group,[])],w['id'])
         for f in w.get('fields',[]):
             (a,b),(c,d)=f['bounds'];sx,sz=f.get('spacing',[.42,.58])
@@ -79,15 +89,22 @@ def load(ep):
         objects=ids(location.get('objects',[]),'objects')
         aitems=ids(s['actors'],s['id'])
         if s.get('focus') and s['focus'] not in {*aitems,*objects}:raise ValueError(f"{s['id']}: focus ID not visible in world/cast")
+        if s.get('focus_part'):
+            ob=objects.get(s.get('focus'),{})
+            if ob.get('kind')!='authored' or s['focus_part'] not in {v['id'] for v in ob.get('parts',[])}:
+                raise ValueError(f"{s['id']}: focus_part must reference a part of the authored focus object")
         keys(s['camera'],d,f"{s['id']}.camera")
         for j in range(13): Camera.at(1080,1920,s['camera'],d*j/12).basis
         for a in aitems.values():
             if a['id'] not in cast:raise ValueError(f"{s['id']}: missing actor {a['id']}")
+            if 'step_m' in a and a.get('contact')!='terrain':
+                raise ValueError(f"{s['id']}/{a['id']}: step_m needs contact: terrain")
             keys(a['path'],d,f"{s['id']}/{a['id']}.path")
             keys(a['acting'],d,f"{s['id']}/{a['id']}.acting")
             for b in a['acting']:
                 if b.get('target') and (b['target'] not in {*aitems,*objects} or b['target']==a['id']):
                     raise ValueError(f"{s['id']}: invalid target {b['target']}")
+            actor_checks(s,a,cast[a['id']],location,objects)
         prev=0.
         for cap in s.get('captions',[]):
             start,end=cap['start'],cap['end']
@@ -106,6 +123,9 @@ def load(ep):
             raise ValueError(f"audio timeline outside episode: {b['file']}")
         if b.get('duration') and b.get('fade_in',0)+b.get('fade_out',0)>b['duration']:
             raise ValueError("audio fades exceed cue length")
+    from .editorial import optional,check
+    ed=optional(ep)
+    if ed:check(ep,ed,cast,worlds,treat)
     return project,cast,worlds,treat
 
 def plan(ep):

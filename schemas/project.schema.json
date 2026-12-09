@@ -20,7 +20,9 @@
     "palette": {
       "enum": [
         "magrib",
-        "late_dusk"
+        "late_dusk",
+        "rimba_night",
+        "rimba_day"
       ]
     },
     "captions": {
