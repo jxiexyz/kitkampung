@@ -4,11 +4,13 @@ KitKampung is still the same local film engine. [Audit of the underlying pipelin
 
 ## Choose a production profile
 
+- **Lean (default recommendation for films around four minutes or shorter)**: three real workers: Story Researcher/Writer, Voice/Sound Director, and Filmmaker/Editor. Use the [short Lean workflow](studio-lean.md), with one consolidated script check and one consolidated phone-size picture and sound check. The orchestrator never hires another reviewer automatically.
+
 - **Solo**: one named director. No independent badge, no pretend roles, no requirement to hire a critic. Existing story, script and picture checks and approvals still apply. Run a Solo dispatch if it helps structure a handoff to yourself.
 - **Core**: story, screenplay, independent Script Doctor, direction, camera, animation, editor, a technical picture checkpoint and independent Film Critic. A smaller real crew can assign multiple contributor roles to one worker. Their identity is listed once for each relevant assignment, not presented as several different participants.
 - **Full**: Core plus relevant departments based on features or explicitly selected roles. Options include character design, world/latar, performance/acting, external voice/manual visemes, sound, independent continuity, and finishing. A purely visual short usually should not request voice. Different actors and rooms do not automatically require every role.
 
-A versioned local JSON config names the role assignments, cap and concurrency. This example binds four identities; alias them to real people or separately run agents on your host:
+A versioned local JSON config names the role assignments, cap and concurrency. This explicit **Core** example binds four identities, not the Lean default. It also lives in `templates/studio-core.example.json`. Alias them to real people or separately run agents on your host:
 
 ```json
 {
@@ -69,7 +71,7 @@ Example worker submission fields:
 }
 ```
 
-Use `kind: proposal` plus `changes: [{file,path,op,expected,value}]` to make a real edit; `op: remove` omits value and cannot delete a source or ID. Use a handoff only for genuine production notes when no edit is needed. Use a reviewer result `kind: review`, `decision: pass|revise`, `findings`; Film Critic must include the exact `evidence_sha` printed on the current request. A rejection names `route,file,path,problem,repair,verify` for each finding. A Film Critic may not serve as conductor or contributor (and a contributor's prior session cannot be reused as a review session). This enforces declared identities and independent assignment; the operator still attests who really ran each packet. Use `test_fixture` only for synthetic tests; such histories cannot release a production.
+Use `kind: proposal` plus `changes: [{file,path,op,expected,value}]` to make a real edit; `op: remove` omits value and cannot delete a source or ID. Use a handoff only for genuine production notes when no edit is needed. Use a reviewer result `kind: review`, `decision: pass|revise`, `findings`; Film Critic must include the exact `evidence_sha` printed on the current request. A rejection names `route,file,path,problem,repair,verify` for each finding. In Core/Full, a Film Critic may not serve as conductor or contributor, and a contributor's session cannot be reused for review. In Lean, the same three sessions cross-review only the other departments' explicitly scoped output; the writer's picture/audio check never approves their own screenplay. This enforces declared identities and independent assignment; the operator still attests who really ran each packet. Use `test_fixture` only for synthetic tests; such histories cannot release a production.
 
 `apply` can merge two ready disjoint proposals with repeated `--job`. All candidates must refer to the identical snapshot; overlapping JSON paths or stale source values reject the whole batch. The single coordinator locks its operations and writes a recovery journal before changing bytes. Other open tickets are superseded when work changes so the director can reissue them. Layout edits produce the usual stale plan/review proofs. Do not edit the episode concurrently in another editor. If the process crashes with its lock retained, confirm the old process has stopped, set aside the lock, then use `studio --action recover --by director` before touching sources. This is a collaborative production protocol, not an operating-system sandbox or remote transactional service.
 

@@ -4,6 +4,8 @@ A local **native 9:16** animation kit for illustrated village stories: mauve and
 
 In the original demo, **Lonceng di Pematang** (*Bell on the Field Path*), Sari catches up to Bayu on a raised path. Bayu hears something, and an insert separates a moving bell from a stationary ribbon. The story, characters, art and example audio were made for this kit. Reference footage is not bundled; see the [reference breakdown](docs/reference-breakdown.md).
 
+For delegated short films, start with [Lean Studio](docs/studio-lean.md): three real workers and one final phone-size playback check.
+
 ## Run locally
 
 Requires Python 3.10+, FFmpeg and ffprobe, with the libx264 encoder on your PATH.

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "profile": "core",
+  "adapter": "file",
+  "director": "director",
+  "workers": {
+    "story": "writer",
+    "screenplay": "writer",
+    "script_doctor": "reader",
+    "direction": "director",
+    "camera": "camera",
+    "animation": "director",
+    "editor": "director",
+    "critic": "reader"
+  },
+  "features": [],
+  "max_parallel": 2,
+  "max_revisions": 2
+}

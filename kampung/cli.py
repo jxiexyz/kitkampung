@@ -31,8 +31,9 @@ def build_parser():
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
         if cmd=='studio':
             b.add_argument('--action',choices=('init','status','request','submit','apply','check-picture',
-                           'adopt-readthrough','recover','lesson','expected'),default='status')
+                           'adopt-readthrough','recover','lesson','expected','check-animatic','sound-sheet','request-revision'),default='status')
             b.add_argument('--input');b.add_argument('--by');b.add_argument('--role')
+            b.add_argument('--writer');b.add_argument('--sound')
             b.add_argument('--job',action='append');b.add_argument('--note')
             b.add_argument('--reuse',action='store_true');b.add_argument('--file')
             b.add_argument('--pointer',default='')

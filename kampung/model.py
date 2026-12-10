@@ -56,7 +56,7 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
-    for name in ('editorial.json','dialogue.json','screenplay.json','narrative.json','script-review.json'):
+    for name in ('editorial.json','dialogue.json','screenplay.json','narrative.json','script-review.json','lean-research.json','lean-sound.json'):
         opt=ep/name
         if opt.exists() or opt.is_symlink():
             h.update(name.encode()+b"\0"+private_file(ep,name).read_bytes()+b"\0")

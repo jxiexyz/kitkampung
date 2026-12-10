@@ -1,19 +1,18 @@
 {
   "schema_version": 1,
-  "profile": "core",
+  "profile": "lean",
   "adapter": "file",
-  "director": "director",
-  "workers": {
-    "story": "writer",
-    "screenplay": "writer",
-    "script_doctor": "reader",
-    "direction": "director",
-    "camera": "camera",
-    "animation": "director",
-    "editor": "director",
-    "critic": "reader"
-  },
+  "director": "filmmaker",
   "features": [],
+  "workers": {
+    "script_doctor": "filmmaker",
+    "direction": "filmmaker",
+    "editor": "filmmaker",
+    "story": "writer",
+    "critic": "writer",
+    "sound_plan": "sound_director",
+    "sound": "sound_director"
+  },
   "max_parallel": 2,
-  "max_revisions": 2
+  "max_revisions": 1
 }

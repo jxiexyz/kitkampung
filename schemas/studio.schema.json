@@ -11,10 +11,10 @@
   "type":"object","additionalProperties":false,
   "required":["schema_version","profile","adapter","director","workers","features","max_parallel","max_revisions"],
   "properties":{
-    "schema_version":{"const":1},"profile":{"enum":["solo","core","full"]},"adapter":{"const":"file"},
+    "schema_version":{"const":1},"profile":{"enum":["solo","lean","core","full"]},"adapter":{"const":"file"},
     "director":{"$ref":"#/$defs/actor"},
     "workers":{"type":"object","minProperties":1,"maxProperties":15,
-      "propertyNames":{"enum":["solo","story","screenplay","script_doctor","direction","design","world","camera","animation","performance","voice","sound","editor","continuity","finish","critic"]},
+      "propertyNames":{"enum":["solo","story","screenplay","script_doctor","direction","design","world","camera","animation","performance","voice","sound","editor","continuity","finish","critic","sound_plan"]},
       "additionalProperties":{"$ref":"#/$defs/actor"}},
     "features":{"type":"array","maxItems":7,"uniqueItems":true,
       "items":{"enum":["custom_cast","custom_world","acting","dialogue","sound","continuity","finish"]}},

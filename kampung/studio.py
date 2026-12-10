@@ -9,16 +9,18 @@ import re
 import tempfile
 from .model import FILES, compiled, load, private_file, source_hash, validate
 from .style import json_read
+from . import studio_lean as lean
 
 VERSION = 1
 STAGES=("story","screenplay","script_doctor","direction","design","world","camera","animation",
         "performance","voice","sound","editor","continuity","finish","critic")
 REVIEWERS={"script_doctor","continuity","critic"}
+MEDIA_REVIEWS={"critic"}
 CORE={"story","screenplay","script_doctor","direction","camera","animation","editor","critic"}
 OPTION={"design":"custom_cast","world":"custom_world","performance":"acting",
         "voice":"dialogue","sound":"sound","continuity":"continuity","finish":"finish"}
 FEATURES=set(OPTION.values())
-SOURCES=(*FILES,"editorial.json","dialogue.json","screenplay.json","narrative.json","script-review.json")
+SOURCES=(*FILES,"editorial.json","dialogue.json","screenplay.json","narrative.json","script-review.json","lean-research.json","lean-sound.json")
 SECTIONS={
     "story":{"story.md":("",)},
     "screenplay":{"screenplay.json":("",), "editorial.json":("",)},
@@ -122,6 +124,8 @@ def lock(ep):
 
 
 def graph(config):
+    if config["profile"]=="lean":
+        return lean.DAG
     if config["profile"]=="solo":
         return {"solo":()}
     if config["profile"]=="core":
@@ -149,19 +153,34 @@ def sections(config,role):
         for specialist in ("design","world"):
             if specialist not in g:
                 own.update(SECTIONS[specialist])
+    if config["profile"]=="lean":
+        if role=="story":own.update({"lean-research.json":("",),"screenplay.json":("",),"editorial.json":("",)})
+        if role in {"sound_plan","sound"}:own["lean-sound.json"]=("",)
+        production_binding=("/scenes/@/shots","/scenes/@/beats/@/evidence","/cues/@/timing","/cues/@/playback")
+        if role=="direction":
+            own["screenplay.json"]=production_binding
+            own["treatment.json"]+=("/continuity/props",)
+            own["dialogue.json"]=("",)
+        if role=="editor":
+            own.update({"worlds.json":("",),"cast.json":("",),"dialogue.json":("",),"narrative.json":("",),
+                        "screenplay.json":production_binding,
+                        "treatment.json":("/shots","/entrances","/doors","/continuity/props")})
     return own
 
 
 def configure(ep,infile):
-    config=read_json(infile);validate("studio",config)
-    selected=set(graph(config))-{"picture"}
+    config=infile if isinstance(infile,dict) else read_json(infile)
+    validate("studio",config)
+    selected=set(graph(config))-lean.CHECKPOINTS
     if set(config["workers"])!=selected:
         raise ValueError("studio: provide exactly one actual dispatch assignment for each enabled role")
     if config["profile"]=="solo" and config["workers"]["solo"]!=config["director"]:
         raise ValueError("studio: Solo is the named director, with no independent critic")
     # Check roles requiring independent review by actor ID before any dispatch,
     # then check exact actor and session again on accepted report.
-    if config["profile"]!="solo":
+    if config["profile"]=="lean":
+        lean.check_config(config)
+    elif config["profile"]!="solo":
         workers=config["workers"]
         authors={workers[r] for r in selected-REVIEWERS}|{config["director"]}
         if any(workers[r] in authors for r in selected&REVIEWERS):
@@ -233,39 +252,51 @@ def snapshot(ep,d):
     return result
 
 
-def picture(ep):
+def picture(ep, *, rough=False):
     from . import narrative,editorial,screenplay
     p=compiled(ep);values=load(ep)
     project,cast,worlds,treat=values
     if not narrative.enabled(ep,project):
-        raise ValueError("studio: Core/Full picture needs existing cinematic script verification")
+        raise ValueError("studio: managed picture needs existing cinematic script verification")
     narrative.verify(ep,values,screenplay.optional(ep))
-    r=json_read(private_file(ep,"build/review.json"))
-    if r["source_hash"]!=p["source_hash"]:
-        raise ValueError("studio: stale picture QA")
-    board=editorial.fresh_storyboard(ep,p)
-    blocker={"EVIDENCE_OUTSIDE_SAFE_FRAME","EVIDENCE_TOO_SMALL","ACTION_NOT_ACTIVE"}
-    if any(blocker.intersection(row.get("issues",())) for row in board["evidence"]):
-        raise ValueError("studio: required storyboard evidence needs repair")
-    b=[x for x in r["warnings"] if x.get("severity")=="blocker" and x["code"].startswith("COVERAGE_")]
-    if b:
-        raise ValueError("studio: fix authored coverage blockers: "+str(b[0]["code"]))
+    docs={}
+    if not rough:
+        rpath=private_file(ep,"build/review.json")
+        r=json_read(rpath)
+        if r["source_hash"]!=p["source_hash"]:
+            raise ValueError("studio: stale picture QA")
+        board=editorial.fresh_storyboard(ep,p)
+        blocker={"EVIDENCE_OUTSIDE_SAFE_FRAME","EVIDENCE_TOO_SMALL","ACTION_NOT_ACTIVE"}
+        if any(blocker.intersection(row.get("issues",())) for row in board["evidence"]):
+            raise ValueError("studio: required storyboard evidence needs repair")
+        b=[x for x in r["warnings"] if x.get("severity")=="blocker" and x["code"].startswith("COVERAGE_")]
+        if b:
+            raise ValueError("studio: fix authored coverage blockers: "+str(b[0]["code"]))
+        docs=dict(review_sha=sha(rpath.read_bytes()),
+                  storyboard_sha=sha(private_file(ep,"build/storyboard.json").read_bytes()))
     proxy=private_file(ep,"final/preview.mp4")
-    receipt=json_read(private_file(ep,"build/proxy-render.json"))
-    media=sha(proxy.read_bytes())
-    if receipt["source_hash"]!=p["source_hash"] or receipt["sha256"]!=media:
-        raise ValueError("studio: proxy is stale or was altered")
+    evid=packet_picture(ep)
     from .render import run
-    clip=json.loads(run(["ffprobe","-v","error","-select_streams","v:0","-show_entries",
-        "stream=width,height,sample_aspect_ratio,avg_frame_rate,nb_frames,codec_name","-of","json",str(proxy)]).stdout)["streams"]
-    if len(clip)!=1 or (clip[0]["codec_name"],clip[0]["width"],clip[0]["height"],clip[0]["sample_aspect_ratio"],
-       clip[0]["avg_frame_rate"],clip[0]["nb_frames"])!=("h264",450,800,"1:1",f"{p['fps']}/1",str(p["frames"])):
+    clip=json.loads(run(["ffprobe","-v","error","-show_entries",
+        "stream=width,height,sample_aspect_ratio,avg_frame_rate,nb_frames,codec_name,codec_type","-of","json",str(proxy)]).stdout)["streams"]
+    video=[x for x in clip if x["codec_type"]=="video"]
+    if len(video)!=1 or (video[0]["codec_name"],video[0]["width"],video[0]["height"],video[0]["sample_aspect_ratio"],
+       video[0]["avg_frame_rate"],video[0]["nb_frames"])!=("h264",450,800,"1:1",f"{p['fps']}/1",str(p["frames"])):
         raise ValueError("studio: use the exact planned native-portrait review proxy; size, frame count or rate does not match")
     run(["ffmpeg","-v","error","-xerror","-i",str(proxy),"-f","null","-"])
-    return dict(source_hash=p["source_hash"],video="final/preview.mp4",sha256=media,frames=p["frames"],
-                review_sha=sha((ep/"build/review.json").read_bytes()),
-                storyboard_sha=sha(private_file(ep,"build/storyboard.json").read_bytes()),
-                scope="existing script, coverage, storyboard and decoded preview; not artistic approval")
+    return dict(source_hash=p["source_hash"],video="final/preview.mp4",sha256=evid["sha256"],frames=p["frames"],
+                audio_streams=sum(x["codec_type"]=="audio" for x in clip),**docs,
+                scope="decoded rough timing, not a finishing approval" if rough else
+                      "existing script, coverage, storyboard and decoded preview; not artistic approval")
+
+
+def packet_rough(ep,s):
+    seal=s["roles"]["animatic"].get("seal",{})
+    path="build/studio/animatic.mp4"
+    digest=sha(private_file(ep,path).read_bytes())
+    if digest!=seal.get("sha256"):
+        raise ValueError("studio: saved rough animatic does not match its checked digest")
+    return dict(path=path,sha256=digest,source_hash=seal["source_hash"],frames=seal["frames"])
 
 
 def packet_picture(ep):
@@ -296,7 +327,7 @@ def supervisor(c,actor):
 def dispatch(ep,actor,requested=None):
     with lock(ep) as d:
         c,s=read(ep);supervisor(c,actor);verify_source(ep,s);base=digest(ep)
-        available=[r for r in ready_roles(c,s) if r!="picture"]
+        available=[r for r in ready_roles(c,s) if r not in lean.CHECKPOINTS]
         if requested:
             if requested not in available:
                 raise ValueError("studio: role is not ready, or waits for an earlier dependency")
@@ -309,8 +340,8 @@ def dispatch(ep,actor,requested=None):
             packet=d/"requests"/job
             if packet.exists():
                 raise ValueError("studio: request directory already exists; never overwrite a ticket")
-            refs=snapshot(ep,packet/"snapshot")
-            evid=packet_picture(ep) if role=="critic" else None
+            refs=read_files(ep)
+            evid=packet_picture(ep) if role in MEDIA_REVIEWS else None
             fields={k:list(v) for k,v in sections(c,role).items()}
             script=dataset(ep,"screenplay.json")
             lessons=lesson_context(ep,script["brief"]["tags"]) if script is not MISSING else []
@@ -323,6 +354,14 @@ def dispatch(ep,actor,requested=None):
                        {"role":v["role"],"job":v["job"],"summary":v.get("summary","")}
                        for v in s["jobs"].values() if v["status"]=="done" and v["role"] in _ancestors(graph(c),role)
                    ][-10:],repair_requests=s["roles"][role].get("repair",[]))
+            if c["profile"]=="lean":
+                q["guidance"]=lean.REVIEW_DESCRIPTION.get(role,lean.GUIDANCE.get(role,q["guidance"]))
+                if role in lean.REVIEW_SCOPES:q["review_scope"]=lean.REVIEW_SCOPES[role]
+                if role in {"sound","editor"}:q["animatic"]=packet_rough(ep,s)
+                if role=="editor":q["local_sound"]=lean.measured(ep,final=False)
+                if role=="critic":q["local_sound"]=s["roles"]["picture"]["seal"]["local_sound"]
+            if snapshot(ep,packet/"snapshot")!=refs:
+                raise ValueError("studio: sources changed while dispatching the task")
             write(packet/"request.json",q)
             s["jobs"][job]=dict(job=job,role=role,worker=q["worker"],source_hash=base,
                                request_sha=sha(encode(q)),status="issued",
@@ -445,6 +484,12 @@ def provenance(c,s,role,data):
     if p["kind"]=="native_agent" and "receipt" not in p:
         raise ValueError("studio: native agent result needs an explicit host receipt")
     old=[x for x in s["jobs"].values() if x.get("provenance",{}).get("session")==p["session"]]
+    if c["profile"]=="lean":
+        if any(x["worker"]!=data["worker"] for x in old):
+            raise ValueError("studio: Lean workers cannot share a native or manual session with a different identity")
+        if role in lean.REVIEW_OWNERS and any(c["workers"][r]==data["worker"] for r in lean.REVIEW_OWNERS[role]):
+            raise ValueError("studio: a Lean reviewer cannot sign their own department")
+        return
     if any(x["worker"]!=data["worker"] or (x["role"] in REVIEWERS)!=(role in REVIEWERS) for x in old):
         raise ValueError("studio: a session cannot cross contributor/reviewer boundaries or change identity")
     if role not in REVIEWERS:
@@ -455,7 +500,8 @@ def provenance(c,s,role,data):
 
 
 def target_findings(c,role,out):
-    g=graph(c);owners=_ancestors(g,role)-REVIEWERS-{"picture"}
+    g=graph(c);owners=_ancestors(g,role)-REVIEWERS-lean.CHECKPOINTS
+    if c["profile"]=="lean":owners&=lean.REVIEW_OWNERS[role]
     if out["decision"]=="revise" and not out["findings"]:
         raise ValueError("studio: rejection needs a real file/anchor, concrete repair and observable verification")
     for row in out["findings"]:
@@ -510,6 +556,15 @@ def submit(ep,actor,infile):
         if data["source_hash"]!=q["source_hash"] or h!=q["source_hash"]:
             raise ValueError("studio: stale delegation snapshot; director must reissue after reconciling source")
         role=rec["role"];provenance(c,s,role,data)
+        if c["profile"]=="lean" and role in {"sound","editor"}:
+            if data.get("observed_animatic")!=packet_rough(ep,s)["sha256"] or data["observed_animatic"]!=q["animatic"]["sha256"]:
+                raise ValueError("studio: cite the actual checked animatic before handing off sound or edit")
+        elif "observed_animatic" in data:
+            raise ValueError("studio: this job does not sign the rough animatic")
+        if "final_checks" in data and (role!="critic" or c["profile"]!="lean" or data["kind"]!="review"):
+            raise ValueError("studio: picture and sound checklist is only for the one Lean final review")
+        if role=="critic" and c["profile"]=="lean" and data.get("decision")=="pass" and "final_checks" not in data:
+            raise ValueError("studio: one Lean final review must record both picture and sound sync")
         if role in REVIEWERS:
             if data["kind"]!="review":raise ValueError("studio: independent reviewer must return a review")
             target_findings(c,role,data)
@@ -519,7 +574,8 @@ def submit(ep,actor,infile):
                 if not src:
                     raise ValueError("studio: Script Doctor must inspect the actual screenplay source")
                 screenplay.inspect_story(src)
-            if role=="critic":
+                if c["profile"]=="lean":lean.research(dataset(ep,"lean-research.json"))
+            if role in MEDIA_REVIEWS:
                 evid=packet_picture(ep)
                 if data.get("evidence_sha")!=evid["sha256"] or rec["preview_sha"]!=evid["sha256"]:
                     raise ValueError("studio: Film Critic must cite the current preview digest")
@@ -540,7 +596,7 @@ def submit(ep,actor,infile):
             reject(c,s,rec,data)
         else:
             s["roles"][role]["status"]=rec["status"]
-            if role in REVIEWERS and data["decision"]=="pass" and role=="critic":
+            if role in MEDIA_REVIEWS and data["decision"]=="pass":
                 s["roles"][role]["seal"]=dict(source_hash=h,sha256=data["evidence_sha"],job=rec["job"])
             note(s,"result",role=role,job=rec["job"],worker=rec["worker"],source_hash=h,
                  result_sha=rec["result_sha"],decision=data.get("decision"),provenance=data["provenance"])
@@ -565,6 +621,8 @@ def verify_docs(docs):
         if name=="story.md":
             if not isinstance(doc,str) or not doc.strip():
                 raise ValueError("studio: story.md needs actual UTF-8 story text")
+        elif name=="lean-research.json":
+            lean.research(doc)
         else:
             validate(name.removesuffix(".json"),doc)
 
@@ -622,6 +680,17 @@ def apply(ep,actor,jobs):
         try:
             for name,value in docs.items():
                 atomic(ep/name,value.encode("utf8") if name=="story.md" else encode(value))
+            if c["profile"]=="lean":
+                stages={rec["role"] for rec,_ in receipts}
+                if "story" in stages:
+                    lean.research(lean.read_optional(ep,"lean-research.json"))
+                    from . import screenplay
+                    if not screenplay.optional(ep):
+                        raise ValueError("studio: Lean writer must attach an actual screenplay")
+                if "sound_plan" in stages:
+                    lean.sheet(ep)
+                if "sound" in stages:
+                    lean.measured(ep,final=False)
             if docs:
                 remember_source(ep,s)
             # An apply makes other open tickets stale, regardless of overlapping
@@ -681,6 +750,11 @@ def check_picture(ep,actor):
         if "picture" not in ready_roles(c,s):
             raise ValueError("studio: departments must finish before checking the preview")
         proof=picture(ep)
+        if c["profile"]=="lean":
+            report=lean.measured(ep,final=True)
+            if proof["audio_streams"]!=int(bool(report["clips"])):
+                raise ValueError("studio: current picture audio stream does not match local mix")
+            proof["local_sound"]=report
         s["roles"]["picture"].update(status="done",seal=proof)
         note(s,"technical_picture",**proof)
         write(d/"state.json",s)
@@ -713,7 +787,8 @@ def status(ep):
     good=s["source_hash"]==digest(ep)
     complete=all(x["status"]=="done" for x in s["roles"].values())
     return dict(episode=ep.name,profile=c["profile"],adapter=c["adapter"],source_current=good,
-                mode="independent assignments" if c["profile"]!="solo" else "one named director; no independence",
+                mode=("three workers with scoped cross-review" if c["profile"]=="lean" else
+                      "independent assignments" if c["profile"]!="solo" else "one named director; no independence"),
                 roles=s["roles"],ready=ready_roles(c,s),operations=s["history"],lesson_count=len(s["lessons"]),
                 owner_release="no approval generated by Studio",crew_stage_complete=good and complete)
 
@@ -743,7 +818,10 @@ def lesson(ep,actor,job,summary,reuse=False):
         if c.get("test_fixture",False) or c["profile"]=="solo":
             raise ValueError("studio: test and solo histories cannot claim independent lesson verification")
         origin=s["jobs"].get(job,{})
-        adjudicated=s["roles"]["critic"].get("seal",{})
+        review_role=origin.get("role") if c["profile"]=="lean" else "critic"
+        if review_role not in MEDIA_REVIEWS:
+            raise ValueError("studio: only a fresh Lean final-cut re-review can verify a reusable lesson")
+        adjudicated=s["roles"][review_role].get("seal",{})
         final=s["jobs"].get(adjudicated.get("job"),{})
         now=packet_picture(ep)
         if (origin.get("status")!="rejected" or origin.get("provenance",{}).get("kind")=="fixture" or
@@ -771,7 +849,7 @@ def lesson(ep,actor,job,summary,reuse=False):
             raise ValueError("studio: this rejection already has a recorded lesson")
         script=dataset(ep,"screenplay.json")
         record=dict(changed=True,rejection=job,repairs=repairs,verified_by=final["worker"],
-             review_job=final["job"],old_source=origin["source_hash"],new_source=now["source_hash"],
+             review_job=final["job"],review_role=review_role,old_source=origin["source_hash"],new_source=now["source_hash"],
              preview_sha=now["sha256"],summary=summary.strip(),reuse=bool(reuse),
              tags=script["brief"]["tags"] if script is not MISSING else [],
              scope="independent reviewer-attested repair, not audience certification")
@@ -788,8 +866,8 @@ def lesson_context(ep,tags):
         if p==ep or not p.is_dir() or p.is_symlink() or not active(p):continue
         try:
             _,s=read(p);now=packet_picture(p)
-            veto=s["roles"].get("critic",{}).get("seal",{})
             for q in s["lessons"]:
+                veto=s["roles"].get(q.get("review_role","critic"),{}).get("seal",{})
                 shared=sorted(set(tags)&set(q["tags"]))
                 if (q["reuse"] and shared and q["new_source"]==veto.get("source_hash")==now["source_hash"]
                         and q["preview_sha"]==veto.get("sha256")==now["sha256"]):
@@ -799,16 +877,69 @@ def lesson_context(ep,tags):
     return result[:6]
 
 
+def check_animatic(ep,actor):
+    with lock(ep) as d:
+        c,s=read(ep);supervisor(c,actor);verify_source(ep,s)
+        if c["profile"]!="lean" or "animatic" not in ready_roles(c,s):
+            raise ValueError("studio: Lean rough picture requires completed direction")
+        proof=picture(ep,rough=True)
+        body=private_file(ep,"final/preview.mp4").read_bytes()
+        if sha(body)!=proof["sha256"]:
+            raise ValueError("studio: rough changed during inspection")
+        atomic(d/"animatic.mp4",body)
+        proof.update(video="build/studio/animatic.mp4")
+        s["roles"]["animatic"].update(status="done",seal=proof)
+        note(s,"technical_animatic",**proof)
+        write(d/"state.json",s)
+        return proof
+
+
+def request_revision(ep,actor,role,file,path,reason):
+    """After the rough, reopen a completed upstream owner without manufacturing a review."""
+    with lock(ep) as d:
+        c,s=read(ep);supervisor(c,actor);verify_source(ep,s)
+        if c["profile"]!="lean" or s["roles"]["animatic"]["status"]!="done":
+            raise ValueError("studio: proactive Lean revision requires an actual checked animatic")
+        if role not in {"story","sound_plan","sound","direction"} or s["roles"][role]["status"]!="done":
+            raise ValueError("studio: target a completed upstream revision owner")
+        if not file or not within(sections(c,role).get(file,()),pointer(path)):
+            raise ValueError("studio: target an actual source field owned by the requested role")
+        if not reason or not 8<=len(reason.strip())<=650:
+            raise ValueError("studio: record the concrete problem, requested cut and visible/audible check")
+        affected={role}|related(c,role)
+        invalidate(c,s,affected)
+        row=s["roles"][role]
+        row["revisions"]+=1
+        row["repair"]=[dict(route=role,file=file,path=path,problem=reason.strip(),requested_by=actor)]
+        if row["revisions"]>c["max_revisions"]:row["status"]="escalated"
+        note(s,"director_requested_revision",role=role,file=file,path=path,reason=reason.strip(),
+             reopened=sorted(affected),status=row["status"])
+        write(d/"state.json",s)
+        return dict(reopened=sorted(affected),status=row["status"],source_hash=digest(ep))
+
+
 def cli(ep,args):
     action=args.action
-    if action in ("init","submit") and not args.input:
+    if action=="submit" and not args.input:
         raise ValueError("studio: --input must name the prepared local JSON file")
-    if action=="init":return configure(ep,Path(args.input).absolute())
+    if action=="init":
+        if args.input:
+            if args.writer or args.sound:
+                raise ValueError("studio: use a prepared config, or three Lean identities, not both")
+            return configure(ep,Path(args.input).absolute())
+        return configure(ep,lean.config(args.by,args.writer,args.sound))
     if action=="status":return status(ep)
     if action=="request":return dispatch(ep,args.by,args.role)
     if action=="submit":return submit(ep,args.by,Path(args.input).absolute())
     if action=="apply":return apply(ep,args.by,args.job or [])
     if action=="check-picture":return check_picture(ep,args.by)
+    if action=="check-animatic":return check_animatic(ep,args.by)
+    if action=="sound-sheet":
+        c,s=read(ep);verify_source(ep,s)
+        if c["profile"]!="lean":raise ValueError("studio: sound-sheet is a Lean handoff")
+        return lean.sheet(ep)
+    if action=="request-revision":
+        return request_revision(ep,args.by,args.role,args.file,args.pointer,args.note)
     if action=="adopt-readthrough":return adopt_readthrough(ep,args.by)
     if action=="recover":return recover(ep,args.by)
     if action=="lesson":

@@ -4,7 +4,7 @@
     "key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
     "sha":{"type":"string","pattern":"^[a-f0-9]{64}$"},
     "note":{"type":"string","minLength":8,"maxLength":850,"pattern":"\\S"},
-    "file":{"enum":["story.md","screenplay.json","editorial.json","narrative.json","cast.json","worlds.json","dialogue.json","treatment.json","project.json"]},
+    "file":{"enum":["story.md","screenplay.json","editorial.json","narrative.json","cast.json","worlds.json","dialogue.json","treatment.json","project.json","lean-research.json","lean-sound.json"]},
     "pointer":{"type":"string","maxLength":400}
   },
   "type":"object","additionalProperties":false,
@@ -24,7 +24,10 @@
         "receipt":{"$ref":"#/$defs/note"}
       }
     },
+    "observed_animatic":{"$ref":"#/$defs/sha"},
     "evidence_sha":{"$ref":"#/$defs/sha"},"decision":{"enum":["pass","revise"]},
+    "final_checks":{"type":"object","required":["picture","sound_sync"],"additionalProperties":false,
+      "properties":{"picture":{"$ref":"#/$defs/note"},"sound_sync":{"$ref":"#/$defs/note"}}},
     "changes":{
       "type":"array","minItems":1,"maxItems":24,
       "items":{"type":"object","additionalProperties":false,"required":["file","path","op","expected"],

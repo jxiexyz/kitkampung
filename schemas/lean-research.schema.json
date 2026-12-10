@@ -1,0 +1,16 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","mode","references","invented"],
+  "properties":{
+    "schema_version":{"const":1},
+    "mode":{"enum":["original","folklore"]},
+    "references":{"type":"array","maxItems":20,"items":{"type":"object","additionalProperties":false,
+      "required":["title","url","supports"],"properties":{
+        "title":{"type":"string","minLength":1,"maxLength":160},
+        "url":{"type":"string","minLength":10,"maxLength":700,"pattern":"^https://"},
+        "supports":{"type":"string","minLength":8,"maxLength":600}
+      }}},
+    "invented":{"type":"array","maxItems":24,"items":{"type":"string","minLength":8,"maxLength":400}}
+  }
+}
