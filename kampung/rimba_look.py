@@ -105,6 +105,11 @@ def cast_shadow(d,c,p,w,at,height,local=1.):
     put=[(x-.085*height,y,z-.055*height),(x+.09*height,y,z+.04*height),
          (x+dx*height*local+.10*height,y,z+dz*height*local+.07*height),
          (x+dx*height*local-.12*height,y,z+dz*height*local-.048*height)]
+    if w.landform:
+        if any(w.landform.wet((u,v)) and not (w.landform.bridge and w.landform.bridge.support((u,v)) is not None)
+               for u,_,v in put):
+            return
+        put=[(u,w.path_support((u,v))+.004,v) for u,_,v in put]
     q=c.polygon(put)
     if len(q)>=3:d.polygon(q,fill=tint(p['soil'],p['ink'],.32 if p['night'] else .26))
 

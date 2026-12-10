@@ -56,7 +56,7 @@ def source_hash(ep):
     h=hashlib.sha256()
     for f in FILES:
         h.update(f.encode()+b"\0"+private_file(ep,f).read_bytes()+b"\0")
-    for name in ('editorial.json','dialogue.json','screenplay.json','narrative.json','script-review.json','lean-research.json','lean-sound.json'):
+    for name in ('editorial.json','dialogue.json','screenplay.json','narrative.json','script-review.json'):
         opt=ep/name
         if opt.exists() or opt.is_symlink():
             h.update(name.encode()+b"\0"+private_file(ep,name).read_bytes()+b"\0")
@@ -86,6 +86,8 @@ def load(ep):
     if not (ep/"story.md").read_text(encoding='utf-8').strip():
         raise ValueError("story.md is empty")
     project,cast,worlds,treat=vals
+    project.pop('studio_gate',None)  # Deprecated project marker from older episodes; never rewrite their source.
+    karaoke=project.get('caption_style')=='karaoke_3'
     if any('apparition' in a for s in treat['shots'] for a in s['actors']):
         from .narrative import enabled
         if not enabled(ep,project):
@@ -97,6 +99,9 @@ def load(ep):
     for w in worlds.values():
         furniture(w)
         place.check(w)
+        if w.get('landform'):
+            facing_worlds[w['id']]=World(w)
+            facing_worlds[w['id']].landform.validate_world(w)
         if w.get('weather'):
             from .weather import validate as weather_validate
             weather_validate(w)
@@ -110,7 +115,9 @@ def load(ep):
             if (c<=a or d<=b or (c-a)*(d-b)/(sx*sz)>6500):
                 raise ValueError(f"{w['id']}/{f['id']}: invalid field bounds or more than 6500 plants")
         if any(o['kind'] in timber.ENCLOSURES for o in w.get('objects',[])):bilik_worlds.add(w['id'])
-        if w.get('ground_cover') or w.get('dressing') or w.get('yard') or any('mount' in o for o in w.get('objects',[])) or w['id'] in bilik_worlds:facing_worlds[w['id']]=World(w)
+        if w['id'] not in facing_worlds and (w.get('ground_cover') or w.get('dressing') or w.get('yard')
+                or any('mount' in o for o in w.get('objects',[])) or w['id'] in bilik_worlds):
+            facing_worlds[w['id']]=World(w)
     ids(treat['shots'],'shots')
     zoom_elapsed=0.
     for s in treat['shots']:
@@ -152,6 +159,7 @@ def load(ep):
         if location.get('setting') or any(o['kind']=='outcrop' for o in objects.values()):
             if w not in facing_worlds:facing_worlds[w]=World(location)
             place.validate_shot(facing_worlds[w],s)
+        if location.get('landform'):facing_worlds[w].landform.validate_shot(s,cast)
         if location.get('dressing'):check_dressing(facing_worlds[w],s,cast)
         if w in bilik_worlds:
             check_bilik(facing_worlds[w],s,cast)
@@ -193,6 +201,11 @@ def load(ep):
                     raise ValueError(f"{s['id']}: word times must increase and sit inside cue")
                 if " ".join(b['text'] for b in cap['words'])!=" ".join(cap['text'].split()):
                     raise ValueError(f"{s['id']}: timed words must reproduce exact clean caption text")
+            if karaoke:
+                from .caption_karaoke import validate as caption_validate
+                try:caption_validate(cap)
+                except ValueError as exc:raise ValueError(f"{s['id']}: {exc}") from exc
+
     timber.entrance_checks(treat,facing_worlds,cast,project['fps'])
     from .door import verify as verify_door
     verify_door(project,cast,treat,facing_worlds,worlds)
@@ -222,12 +235,16 @@ def load(ep):
         verify_contacts(project,cast,worlds,treat)
     from .gesture import verify as verify_gestures
     verify_gestures(project,cast,worlds,treat)
+    compiled_story=None
     if script:
         if ed:raise ValueError("choose screenplay.json or legacy editorial.json as the sole editorial source")
         compiled_story=screenplay.bind(script,project,cast,worlds,treat,words)
         if continuity.get('sounds') or any(x.get('end_shot') for x in compiled_story[3]):
             from .cut_sound import verify_takes
             verify_takes(ep,treat,compiled_story[3])
+    if treat.get('sound_direction'):
+        from .sound_direction import compile as bind_sound
+        bind_sound(ep,project,treat,compiled_story)
     return project,cast,worlds,treat
 
 def plan(ep):

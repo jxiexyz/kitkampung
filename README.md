@@ -4,7 +4,7 @@ A local **native 9:16** animation kit for illustrated village stories: mauve and
 
 In the original demo, **Lonceng di Pematang** (*Bell on the Field Path*), Sari catches up to Bayu on a raised path. Bayu hears something, and an insert separates a moving bell from a stationary ribbon. The story, characters, art and example audio were made for this kit. Reference footage is not bundled; see the [reference breakdown](docs/reference-breakdown.md).
 
-For delegated short films, start with [Lean Studio](docs/studio-lean.md): three real workers and one final phone-size playback check.
+The kit uses one local filmmaking workflow: author the episode, check the actual picture and sound, then approve and export.
 
 ## Run locally
 
@@ -37,6 +37,10 @@ The master, `final/episode.mp4`, is H.264/yuv420p with square pixels at **1080×
 
 Use `python main.py init --episode new_story --living` for a new narrative production. Use plain `init` for a minimal practice project.
 
+**Reopening an older episode:** A previous Studio/Lean episode can use the same local commands. The old `studio_gate` marker, crew folder, and research/sound handoff sidecars are ignored; nothing is deleted or replayed. The actual story, shots, mix and local ElevenLabs recordings remain in their ordinary sources. Stop any older process editing the episode before reopening it; unmerged proposals do not become part of the film. Rebuild the plan, review, storyboard and proxy and record any required script and final approvals before exporting. Old Lean receipts may be stale because their handoff files are no longer part of the media fingerprint. Previously rendered files remain on disk.
+
+To regenerate **Tutup Kaleng** locally, start with `init --episode rice --living` and run `python -m examples.tutup_kaleng --episode rice`. See the [water and rice rehearsal](docs/water-surface.md).
+
 | Location | Purpose |
 |---|---|
 | `AGENTS.md`, `docs/` | Production and QA workflows, art direction, authoring, and reference analysis |
@@ -50,8 +54,14 @@ The runtime includes eye/look/lens keyframes, depth layering, assembled paths/fi
 
 ## Story, performance, and editing
 
+New projects use [three-word subtitles](docs/subtitles.md): white text with the current word in yellow. Author word timings to match a recording; otherwise review labels them as estimates. Existing projects retain their classic captions until switched.
+
 - **Story and screenplay.** [Draft brief and dialogue](docs/storytelling-workbench.md) before shot blocking, then bind actual evidence, choices, reveals, narration, and clean captions to the cut. Two independent rehearsal episodes use the same tools. [Editorial workbench](docs/editorial-workbench.md) covers hooks, escalation, payoff, `brief`, `storyboard`, `review`, and reusing verified lessons with `learn`. It includes custom prop examples.
-- **Narrative production gate.** [The narrative guide](docs/cinematic-narrative-gate.md) checks story and read-through before preview and render. Choose picture, reaction, dialogue/offscreen voice, sound, silence, or narrator according to the beat. Use [causality](docs/kausalitas-cerita.md) to connect decisions, triggers and outcomes, not to force a formula. [First experience](docs/voice-first-experience.md) protects real reveals, effects and lines from spoilers and recaps.
+- **Landscape construction.** [River, lake and mountain recipes](docs/river-lake-mountain.md) provide opt-in waterways, calibrated walkable bridges and a shared terrain surface for paths and feet. Bring your own scene layout.
+- **Narrative production gate.** [The narrative guide](docs/cinematic-narrative-gate.md) checks story and read-through before preview and render. Choose picture, reaction, dialogue/offscreen voice, sound, silence, or narrator according to the beat. Use [causality](docs/kausalitas-cerita.md) to connect decisions, triggers and outcomes, not to force a formula. [First experience](docs/voice-first-experience.md) protects real reveals, effects and lines from spoilers and recaps. [Narration as a companion](docs/cinematic-narrative-gate.md#narration-as-a-companion) brings a chosen narrator through the film’s major turns without covering real experience or forcing a density. [Story time](docs/story-time-and-narration.md) checks motivated skips.
+- **ElevenLabs voice recipes.** [The repository skill](.agents/skills/elevenlabs-voice/SKILL.md) covers natural Indonesian horror narration, dialogue, external take binding and optional offline FFmpeg finishing. Invoke `$elevenlabs-voice` in a skill-aware checkout; it does not run Text to Speech.
+- **ElevenLabs sound effect recipes.** [The repository skill](.agents/skills/elevenlabs-sfx/SKILL.md) covers prompts, take selection and local import for screams, echoes, birds, beds and Foley. In a skill-aware checkout, invoke `$elevenlabs-sfx` or open the guide directly. No provider runs from the kit.
+- **Horror sound direction.** [Author sound around the reveal](docs/horror-sound-direction.md) using local ambience, Foley, tension, intentional dips and optional sample-locked stingers. The existing mixer protects imported VO; no effect or speech provider runs.
 - **Openings and concurrent action.** [Place-to-character openings](docs/pembuka-tempat-dan-tokoh.md) keep location reveals, optional titles and place narration before cutting to already-moving characters. [Living scenes](docs/adegan-hidup.md) verify action and cue timing without counting camera motion as acting. Ordinary titles remain serif; horror overlays can explicitly select bundled Creepster. Old workflows remain compatible.
 - **Local performances and sound.** Export clean words per performer and keep directions separate. Record voice externally and import the resulting local media. [Dialogue and NPCs](docs/dialog-dan-npc.md) support manually authored visemes, closed mouths during pauses, and episode-local character blueprints. [Cross-cut sound and prop continuity](docs/kontinuitas-suara-dan-prop.md) keeps one take across picture cuts and one world-space prop with real grip/contact. Useful for a mistaken sound source, reaction, hand-off, or reveal without recap.
 - **Character staging.** The optional illustrated rig improves the face, hands, hair, shoes, and clothing on the same motion system. Inspect the real cast with `python main.py design --episode NAME --character ID`. [Character design](docs/character-design.md) and [body heading and gaze](docs/arah-dan-lirikan-karakter.md) cover facing and turns. [The movement library](docs/movement-library.md) covers sit/stand, bed transitions, crouch, low reaches and startles; chairs, beds and benches provide actual support marks. Try `python main.py motion-demo --episode jeda`.

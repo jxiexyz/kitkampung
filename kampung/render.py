@@ -13,10 +13,13 @@ from . import rimba_look, dressing, dressing_art, bilik, bilik_art, pov, pov_art
 from .world import World
 from . import timber,timber_art,door,door_art
 from .captions import paint,paint_title,srt
+from . import caption_karaoke as karaoke
 
 class Renderer:
-    def __init__(self,project,cast,worlds,speech_track=None,treatment=None):
+    def __init__(self,project,cast,worlds,speech_track=None,treatment=None,caption_schedule=()):
         self.project=project;self.cast=cast;self.speech=speech_track
+        self.karaoke=project.get('caption_style')==karaoke.STYLE
+        self.caption_groups=karaoke.tracks(treatment['shots'],project['fps'],caption_schedule) if treatment and self.karaoke else None
         self.contact=None
         if treatment and treatment.get('continuity',{}).get('props'):
             from .hand_continuity import Track
@@ -66,6 +69,9 @@ class Renderer:
                 a,b=inside.inverse(x,z)
                 return abs(a)<inside.hw and abs(b)<inside.hd
             objects=[]
+            if world.landform and world.landform.bridge:
+                from .landform_art import bridge_items
+                objects.extend(bridge_items(c,p,world.landform.bridge,world.landform.water))
             mask_cache={}
             depth_offset={}
             def glazing(host):
@@ -208,6 +214,9 @@ class Renderer:
                         door_art.paint(ImageDraw.Draw(layer),c,p,leaf,angle,press)
                         img.paste(layer,(0,0),mask)
                 elif kind==7:paint_rain(img,v,p)
+                elif kind==8:
+                    from .landform_art import polygon
+                    polygon(d,c,*v)
                 elif v['kind'] in timber.ENCLOSURES:
                     host=next(a for a in bilik_decks if a.source['id']==v['id'])
                     walkers=[(state(a,t)[0],self.cast[a['id']]['height']) for a in shot['actors']
@@ -233,7 +242,13 @@ class Renderer:
             img=Image.blend(img,Image.new("RGB",img.size,'#141018'),1-clamp(t/edge))
         paint_title(img,shot.get('title_overlay'),t)
         if subtitles and self.project['captions']=='burn':
-            paint(img,shot.get('captions',[]),t, rimba=rimba_look.enabled(p))
+            if self.karaoke:
+                seq=self.caption_groups.get(shot['id']) if self.caption_groups is not None else None
+                if seq is None:
+                    seq=tuple(g for cue in shot.get('captions',[]) for g in karaoke.groups(cue))
+                karaoke.paint(img,seq,t)
+            else:
+                paint(img,shot.get('captions',[]),t,rimba=rimba_look.enabled(p))
         return img
 
 def binaries(*spec):
@@ -242,10 +257,15 @@ def binaries(*spec):
 def run(cmd,cwd=None):
     return subprocess.run(cmd,cwd=cwd,text=True,capture_output=True,check=True)
 
-def render_video(ep,plan,project,cast,worlds,treat,proxy=False):
+def render_video(ep,plan,project,cast,worlds,treat,proxy=False,caption_schedule=(),sound_plan=None):
     binaries('ffmpeg','ffprobe')
     from .speech import prepare
-    r=Renderer(project,cast,worlds,prepare(ep,project,cast,worlds,treat),treatment=treat); out=ep/'final';out.mkdir(exist_ok=True)
+    if sound_plan is None and treat.get('sound_direction'):
+        from . import screenplay, speech, sound_direction
+        source=screenplay.optional(ep)
+        bound=screenplay.bind(source,project,cast,worlds,treat,speech.optional(ep)) if source else None
+        sound_plan=sound_direction.compile(ep,project,treat,bound)
+    r=Renderer(project,cast,worlds,prepare(ep,project,cast,worlds,treat),treatment=treat,caption_schedule=caption_schedule); out=ep/'final';out.mkdir(exist_ok=True)
     fps=plan['fps']; w,h=(450,800) if proxy else (1080,1920)
     partial=out/('preview.video.mp4' if proxy else 'episode.video.mp4')
     target=out/('preview.mp4' if proxy else 'episode.mp4')
@@ -269,13 +289,13 @@ def render_video(ep,plan,project,cast,worlds,treat,proxy=False):
         raise
     try:
         mix_external(ep,partial,target,treat.get('audio',[]),plan['frames']/fps,
-                     sample_exact=bool(treat.get('continuity',{}).get('sounds')))
+                     sample_exact=bool(treat.get('continuity',{}).get('sounds')) or bool(sound_plan),sound_plan=sound_plan)
     finally:
         partial.unlink(missing_ok=True)
-    srt(out/'captions.srt',plan,treat['shots'],project['captions']!='off')
+    srt(out/'captions.srt',plan,treat['shots'],project['captions']!='off',karaoke_groups=r.caption_groups)
     return target
 
-def mix_external(ep,video,target,cues,length,sample_exact=False):
+def mix_external(ep,video,target,cues,length,sample_exact=False,sound_plan=None):
     if not cues:
         video.replace(target);return
     inputs=[]; fx=[];labels=[]
@@ -298,10 +318,15 @@ def mix_external(ep,video,target,cues,length,sample_exact=False):
         if c.get('fade_in',0):chain+=f",afade=t=in:st=0:d={c['fade_in']:.6f}"
         if c.get('fade_out',0):chain+=f",afade=t=out:st={dur-c['fade_out']:.6f}:d={c['fade_out']:.6f}"
 
-        delay=f"{round(c['start']*48000)}S" if sample_exact else str(round(c['start']*1000))
+        if sound_plan:
+            from .sound_direction import mix_filters
+            extra=mix_filters(sound_plan,i-1,c)
+            if extra:chain+=','+','.join(extra)
+        delay=f"{round(c['start']*48000)}S" if sample_exact or sound_plan else str(round(c['start']*1000))
         chain+=f",adelay={delay}:all=1[a{i}]"
         fx.append(chain);labels.append(f"[a{i}]")
-    fx.append(''.join(labels)+f"amix=inputs={len(labels)}:normalize=0,alimiter=limit=0.90:level=0:latency=1,apad,atrim=duration={length:.6f}[mix]")
+    limit=f"{sound_plan['ceiling']:.6f}" if sound_plan else '0.90'
+    fx.append(''.join(labels)+f"amix=inputs={len(labels)}:normalize=0,alimiter=limit={limit}:level=0:latency=1,apad,atrim=duration={length:.6f}[mix]")
     tmp=target.with_name(target.stem+".mixing.mp4")
     try:
         run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(video),*inputs,

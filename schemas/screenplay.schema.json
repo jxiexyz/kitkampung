@@ -214,6 +214,10 @@
             "internal"
           ]
         },
+        "approach": {
+          "enum": ["companion", "selective"],
+          "description": "Optional intention for editorial read-through only. No cue-density or minimum participation rule."
+        },
         "voice": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_-]{0,48}$"

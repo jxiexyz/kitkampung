@@ -115,12 +115,21 @@ def fmt(t):
     q=round(t*1000)
     return f"{q//3600000:02d}:{q//60000%60:02d}:{q//1000%60:02d},{q%1000:03d}"
 
-def srt(path,plan,shots,enabled=True):
+def srt(path,plan,shots,enabled=True,*,karaoke_groups=None):
     rows=[]
     if enabled:
         for e,s in zip(plan['timeline'],shots):
-            for b in s.get('captions',[]):
-                lines=[' '.join(z[1] for z in a) for a in measure_lines(b['text'],1080)]
-                rows.append(f"{len(rows)+1}\n{fmt(e['start']+b['start'])} --> {fmt(min(e['end'],e['start']+b['end']))}\n"+'\n'.join(lines))
+            if karaoke_groups is not None:
+                from .caption_karaoke import layout
+                for g in karaoke_groups[s['id']]:
+                    start,stop=fmt(e['start']+g.start),fmt(min(e['end'],e['start']+g.end))
+                    if start==stop:continue
+                    _,lines=layout(tuple(x.text for x in g.words),1080)
+                    lines=[' '.join(z[1] for z in line) for line in lines]
+                    rows.append(f"{len(rows)+1}\n{start} --> {stop}\n"+'\n'.join(lines))
+            else:
+                for b in s.get('captions',[]):
+                    lines=[' '.join(z[1] for z in a) for a in measure_lines(b['text'],1080)]
+                    rows.append(f"{len(rows)+1}\n{fmt(e['start']+b['start'])} --> {fmt(min(e['end'],e['start']+b['end']))}\n"+'\n'.join(lines))
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text('\n\n'.join(rows)+ ('\n' if rows else ''),encoding='utf-8')

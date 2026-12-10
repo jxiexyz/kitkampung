@@ -1,4 +1,4 @@
-"""Original dialogue-free Studio rehearsal; it never creates crew/owner approvals."""
+"""Original dialogue-free Tutup Kaleng rehearsal; it never records approval."""
 import argparse
 from array import array
 from copy import deepcopy
@@ -11,7 +11,7 @@ from kampung.model import episode,write
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from .continuity_rehearsal import box,prop
-from .studio_water_assets import table_water, rain_bead
+from .tutup_water_assets import table_water, rain_bead
 from .coverage_rehearsal import fixture as old_room
 from .screenplay_stories import cast,card,beat,brief,take
 from .narrative_rehearsals import scene,beat as note

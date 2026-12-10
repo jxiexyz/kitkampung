@@ -13,6 +13,13 @@ def groups(data):
     for key in ('objects', 'paths', 'fields', 'ground'):
         for item in data.get(key, ()):
             out[item['id']] = item.get('kind', key), item
+    land=data.get('landform',{})
+    for k in ('water','bridge'):
+        if k in land:
+            item=land[k]
+            if item['id'] in out:
+                raise ValueError(f"{data['id']}: repeated location ID {item['id']}")
+            out[item['id']]=(item.get('mode',k),item)
     for item in data.get('setting', {}).get('ridges', ()):
         if item['id'] in out:
             raise ValueError(f"{data['id']}: repeated location ID {item['id']}")
@@ -72,7 +79,7 @@ def check(data):
         raise ValueError(f"{ctx}: use one existing landmark and distinct existing cue IDs")
     kind = catalog[st['landmark']][0]
     match = {'home': HOUSES, 'forest': PLANTS|{'ridge'}, 'mountain': {'ridge','outcrop','paths'},
-             'village': HOUSES|{'paths','fields'}, 'custom': None}[st['context']]
+             'village': HOUSES|{'paths','fields'}, 'river': {'river','bridge'}, 'lake': {'lake'}, 'custom': None}[st['context']]
     if match is not None and kind not in match:
         raise ValueError(f"{ctx}: {kind} does not establish {st['context']}; choose a matching landmark or custom")
     for pid in st.get('route', ()):
@@ -251,10 +258,18 @@ def paint_rock(d,c,p,world,o):
 
 def _landmark_points(world, kind, item):
     if kind=='ridge':return item['crest']
+    if kind in ('lake','river'):
+        wet=world.landform.water
+        return [(x,wet.level,z) for face in wet.patches
+                for x,z in [*face,tuple(sum(q)/len(face) for q in zip(*face))]]
+    if kind=='bridge':
+        bridge=world.landform.bridge
+        return [bridge.point(t) for t in (.13,.32,.50,.68,.87)]
     if kind=='paths':
         pts=item['points']; rise=item.get('rise',.04)
-        return [(a+(x-a)*u,rise,b+(z-b)*u) for (a,b),(x,z) in zip(pts,pts[1:])
-                for u in (0.,.25,.5,.75,1.)]
+        marks=[(a+(x-a)*u,b+(z-b)*u) for (a,b),(x,z) in zip(pts,pts[1:])
+               for u in (0.,.25,.5,.75,1.)]
+        return [(x,world.path_support((x,z)) if world.landform else rise,z) for x,z in marks]
     x,z=item['at']; y=world.path_support((x,z))
     h=(item.get('dimensions',[3.5,2.6,2.45])[2] if kind in HOUSES|{'outcrop'}
        else item.get('height',1.))
@@ -289,5 +304,6 @@ def concerns(world,shot,cast,elapsed):
 
 def inventory(worlds):
     return {key:{'context':st['context'],'landmark':st['landmark'],'cues':st.get('cues',[]),
-                 'route':st.get('route',[]),'solid_shelf':bool(st.get('shelf'))}
+                 'route':st.get('route',[]),'solid_shelf':bool(st.get('shelf')),
+                 **({'landform':list(w['landform'])} if w.get('landform') else {})}
             for key,w in worlds.items() if (st:=w.get('setting'))}

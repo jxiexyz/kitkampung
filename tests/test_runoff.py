@@ -63,7 +63,7 @@ class AnchoredWaterTests(unittest.TestCase):
             check_objects([o])
 
     def test_public_rice_rehearsal_uses_both_approved_effects(self):
-        from examples.studio_rice import FPS, fixture
+        from examples.tutup_kaleng import FPS, fixture
         from kampung.cut_sound import clock
         from kampung.model import validate
         _,w,t=fixture()

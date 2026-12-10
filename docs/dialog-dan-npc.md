@@ -2,6 +2,8 @@
 
 Dialogue animation is opt-in. Older films without `dialogue.json` retain their original expressions. All human recordings are external. No TTS, upload, transcription or automatic phoneme analysis is provided.
 
+For spoken script prep, Eleven v4 controls and optional local voice finishing, see [the ElevenLabs voice skill](../.agents/skills/elevenlabs-voice/SKILL.md). It is separate from the effects skill.
+
 ## Real recording timing; manually authored visemes
 
 1. Write the actual words and record externally. Put the authorized file in the episode's `audio/`.
@@ -43,6 +45,8 @@ A local FFmpeg/RMS silence gate reads the **same** take. Default is −46 dBFS o
 - `visibility:"offscreen"`: a real speaker absent from the angle, with `visemes:[]`. The mix stays present without changing the visible actor's mouth.
 - Overlap is not the default. Explicitly set both lines' `allow_crosstalk:true`, with different actors and separate voice cues. One actor cannot have two simultaneous lines.
 - Listen through edits and pauses. Eyeline, obstructions and appropriate conversational delivery need an editor.
+
+For timed text rather than mouth motion, use [three-word subtitles](subtitles.md). They do not recognize or generate speech.
 
 ## Episode-local NPCs
 

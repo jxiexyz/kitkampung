@@ -173,10 +173,10 @@ def evaluate(data,project,cast,worlds,treat,compiled):
           target=e['target'],samples=rows,issues=sorted(issues)))
     return evidence
 
-def storyboard(ep,data,project,cast,worlds,treat,compiled,native=False,speech_track=None):
+def storyboard(ep,data,project,cast,worlds,treat,compiled,native=False,speech_track=None,caption_schedule=()):
     from .model import write
     from .render import Renderer
-    engine=Renderer(project,cast,worlds,speech_track,treatment=treat)
+    engine=Renderer(project,cast,worlds,speech_track,treatment=treat,caption_schedule=caption_schedule)
     folder=ep/'build'/'storyboard'
     folder.mkdir(parents=True,exist_ok=True)
     evidence=evaluate(data,project,cast,worlds,treat,compiled)

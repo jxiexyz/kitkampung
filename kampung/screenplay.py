@@ -100,8 +100,8 @@ def inspect_story(src):
     vocal=narr['mode']!='none'
     if vocal!=('voice' in narr):
         fail('NARRATOR','narration','give narration an explicit voice ID, or choose none with no voice fields')
-    if not vocal and ('clock'in narr or 'connection'in narr):
-        fail('NARRATOR','narration','a disabled narrator cannot have a voice clock or connection')
+    if not vocal and any(key in narr for key in ('approach','clock','connection')):
+        fail('NARRATOR','narration','with narration off, do not declare a narrative voice approach, clock or connection')
     if vocal:
         restricted=narr['mode'] in ('first_person','reflective','internal','unreliable')
         if restricted and narr['voice'] not in people:

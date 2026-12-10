@@ -45,7 +45,7 @@ frames near contact.
 
 ```sh
 python main.py init --episode rice --living
-python -m examples.studio_rice --episode rice
+python -m examples.tutup_kaleng --episode rice
 python main.py plan --episode rice
 python main.py narrative --episode rice --action check
 ```
@@ -53,4 +53,4 @@ python main.py narrative --episode rice --action check
 This builds the original silent-acting rehearsal with the revised five-shot
 11.5-second blocking and locally generated non-voice Foley. The example contains
 no pre-made approvals or video. Complete the current [narrative read-through and
-approval](cinematic-narrative-gate.md) and [Studio workflow](studio.md) if enabled.
+approval](cinematic-narrative-gate.md), then use the ordinary [picture review and export workflow](review.md).

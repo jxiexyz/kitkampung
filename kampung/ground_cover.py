@@ -52,6 +52,7 @@ class Cover:
         check(world.data)
         self.regions=tuple(tuple(map(tuple,p)) for p in data['regions'])
         self.shelf=tuple(map(tuple,world.data.get('setting',{}).get('shelf',{}).get('outline',())))
+        self.landform=world.landform
         self.context=data['context']
         default,scale,height,self.pigment=PRESETS[self.context]
         density=data.get('density',default)
@@ -85,6 +86,14 @@ class Cover:
         inside=lambda poly:place.contains(poly,p) and _edge_distance(p,poly)>=r-1.e-8
         if not any(inside(poly) for poly in self.regions):return False
         if self.shelf and not inside(self.shelf):return False
+        if self.landform:
+            m=self.landform
+            if m.water and (m.wet(p) or m.water.shore(p)<r+.13):return False
+            if m.terrain and any(not m.terrain.includes(q) for q in (
+                    (p[0]-r,p[1]-r),(p[0]+r,p[1]+r))):return False
+            if m.bridge:
+                t,s=m.bridge.offset(p)
+                if -r/m.bridge.span<=t<=1+r/m.bridge.span and abs(s)<m.bridge.half+r+.18:return False
         if any(place.distance_to_segment(p,a,b)<w+r for a,b,w in self.paths):return False
         return not any(place.contains(poly,p) or _edge_distance(p,poly)<r for poly in self.blocks)
 
@@ -92,7 +101,7 @@ class Cover:
         rng=random.Random(seed)
         finished=[]
         def at(x,z):
-            y=world.yard.support((x,z)) if world.yard else None
+            y=world.landform.base((x,z)) if world.landform else (world.yard.support((x,z)) if world.yard else None)
             return (x,0.003+(y if y is not None else 0.),z)
         for region in self.regions:
             area=_area(region);length=len(finished)

@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import unicodedata
-from . import screenplay, ghost_stage, first_experience, causality, living, opening, scene_start
+from . import screenplay, ghost_stage, first_experience, causality, living, opening, scene_start, temporal_edit
 
 CONTROL = 'narrative.json'
 REVIEW = 'script-review.json'
@@ -14,19 +14,19 @@ RULES = {
     'coherence': 'Retell the chain of choices, costs and consequences without needing narration to fill a gap.',
     'dialogue': 'Read the clean lines aloud in order. Check distinct registers, hesitation, interruptions and subtext. Rewrite stilted lines.',
     'character': 'What does each character want in this moment? Would that particular person say or do this to this listener?',
-    'vo': 'Read with the image and sound: what reaches the audience first? Cut narrated spoilers and afterward recaps, leave room for the real cue and reaction, then defend genuinely new information from each remaining VO line.',
+    'vo': 'Read with picture and sound from the hook to the ending. If a companion voice was chosen, check what it contributes at an evolving choice, a turn, a handoff and the ending, and why it leaves and returns. Context, lived experience and connection are not filler. Dialogue or silence can lead as long as they need. Keep the first real cue and reaction clear; revise spoilers and recaps, not useful voice merely to reduce speaking time.',
     'emotion': 'Name the scene’s before and after. Leave room to see the person react, not only to hear new information.',
     'tension': 'Check uncertainty, conflict or the deliberate absence of suspense; no generic jumps or empty cliffhangers.',
     'reveal': 'Separate audience, POV and character knowledge. Justify early reveals, withheld facts, reverse cuts and flashback entrances.',
     'visual': 'For each scene name what is already happening in the first visible picture and what changes; verify action, reaction, setting or evidence. Remove generic B-roll.',
-    'transitions': 'Describe why the scene hands off here; orient time and place, including deliberate nonlinear transitions.',
+    'transitions': 'Describe why the scene hands off here; orient time and place, including deliberate nonlinear transitions. Check that substantial skipped time has a visible landing and carries a consequence.',
     'payoff': 'Point to an earlier clue or choice that earns the outcome. For ambiguity specify what is actually answered.',
     'ending': 'Identify a final observable consequence or image that changes the opening’s meaning.',
     'culture': 'A person familiar with the language/place checks conversational register, terms, behavior and context; mark uncertainty instead of inventing it.',
 }
 LEAD = dict(visual='image', environment='environment', action='body', reaction='body',
             dialogue='dialogue', offscreen_dialogue='dialogue', silence='silence', sound='sound', narration='narration')
-VO = {'context','memory','experience','interiority','transition','unseen_information'}
+VO = {'context','memory','experience','interiority','reflection','transition','unseen_information'}
 
 
 def exists(ep, name):
@@ -156,7 +156,7 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
         x=performed[k]; b=x['beat']; channel=x['channel']; c=row['placement']
         narrator=channel=='narration'
         if narrator!=(c=='narrator') or narrator!=(row['purpose'] in VO):
-            problem('VOICE_FUNCTION',k,'Narrator status, placement and intended contribution disagree.','Give narrator only context/memory/experience/interiority/transition/unseen information; use a character function for other spoken cues.')
+            problem('VOICE_FUNCTION',k,'Narrator status, placement and intended contribution disagree.','Give narrator only context/memory/experience/interiority/reflection/transition/unseen information; use a character function for other spoken cues.')
         for p in row.get('pronunciation',[]):
             if norm(p['word']) not in norm(x['text']):
                 problem('PRONUNCIATION_NOT_IN_LINE',k,f"{p['word']} is not in spoken words.", 'Refer to an actual term in this line; keep the guide outside the text.')
@@ -174,13 +174,6 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
                 problem('VO_RESTATES_PICTURE',k,'Exact wording repeats authored visual evidence at '+', '.join(exact)+'.','Remove the VO, or rewrite it to add a different memory, feeling, time relation or information the shot cannot supply.')
             elif shown and not row.get('repeat_reason'):
                 problem('VO_OVERLAPS_PICTURE_FACT',k,'Narration and neighboring picture tell the same registered fact: '+', '.join(shown)+'.','Remove the overlap, or explain the different inference/perspective the line actually brings.')
-    by_scene=defaultdict(list)
-    for k,x in performed.items():
-        by_scene[st['where'][x['beat']]['id']].append(x)
-    for s in st['scenes'].values():
-        local=by_scene[s['id']]
-        if local and all(x['channel']=='narration' for x in local) and all(beats.get(b['id'],{}).get('lead')=='narration' for b in s['beats']):
-            problem('NARRATION_ONLY_SCENE',s['id'],'Every beat and every performed cue is narrator-led.','Try one witnessed action, response, silence or location detail. An intentionally narrated form needs an explicit review reason.','review')
 
     guard_hints={}
     for f,g in guards.items():
@@ -278,7 +271,7 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
                     planned_dialogue_seconds=screenplay.union_seconds(dialog,fps),
                     no_narrator_scenes=[k for k in st['scenes'] if not any(r['scene']==k for r in vox)],
                     longest_unspoken_seconds=max_voice_gap(schedule,round(total*fps))/fps,
-                    note='Authored intervals, not measured speech; silence means no scheduled voice, not no ambient sound.')
+                    note='Authored intervals, not measured speech or a pacing score. Silence means no scheduled voice, not no ambient sound.')
     else:
         # Counts are descriptive: no forced percentage of VO/wide/silence.
         pacing=None
@@ -293,8 +286,11 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
               hints=rr.get('hints',[]),released=sorted(audience-prior),audience_after=sorted(audience),
               known={a:sorted(st['knowledge'][k][a]) for a in st['where'][k]['cast']}))
     experience=first_experience.audit(st,beats,lines,data,bound,problem)
+    ellipses=temporal_edit.audit(st,data,bound,problem)
+    narration_edit=temporal_edit.narration_plan(st,src['narration'],data,details,ellipses,experience,bound)
     causal_proof=causality.audit(st,data,beats,scenes,bound,causal_required,problem)
-    performance=living.audit(st,data,bound,living_required,problem)
+    performance=living.audit(st,data,bound,living_required,problem,
+                             empty_landing_vo={row['voice_cue'] for row in ellipses if row.get('empty_landing_voice')})
     opening_proof=opening.audit(st,data,bound,opening_required,performance,problem)
     start_proof=scene_start.audit(st,data,bound,performance,problem,required=scene_start_required)
     ghost_issues,ghost_proof=ghost_stage.audit(st,data,bound)
@@ -303,6 +299,7 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
                 basis=digest(ep,(screenplay.SOURCE,CONTROL)),language=data['language'],issues=issues,
                 scene_contract=data['scenes'],beats=data['beats'],knowledge=knowledge,
                 exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,opening=opening_proof,scene_starts=start_proof,pacing=pacing,
+                temporal_ellipses=ellipses,narration_edit=narration_edit,
                 lead_counts=dict(Counter(x['lead'] for x in beats.values())),
                 readthrough=readthrough(st,performed,lines,voices),
                 criteria=RULES, scope='Authored declarations and geometric/timing checks. No automated aesthetic, performance, culture, or language verdict.')

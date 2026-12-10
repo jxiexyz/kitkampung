@@ -1,5 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs":{
+    "sound_point":{
+      "type":"object","additionalProperties":false,"required":["shot","t"],
+      "properties":{"shot":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},"t":{"type":"number","minimum":0,"maximum":30}}
+    }
+  },
   "type": "object",
   "properties": {
     "doors": {
@@ -919,6 +925,12 @@
                         "minimum": 0,
                         "maximum": 720
                       },
+                      "end": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 720,
+                        "description": "Optional shot-local highlight stop, before the next onset."
+                      },
                       "text": {
                         "type": "string",
                         "minLength": 1,
@@ -1260,6 +1272,40 @@
       "required": [],
       "additionalProperties": false
     },
+    "sound_direction": {
+      "type":"object", "additionalProperties":false, "required":["intent"],
+      "properties":{
+        "intent":{"type":"string","minLength":8,"maxLength":480,"pattern":"\\S"},
+        "voice_duck_db":{"type":"number","minimum":0,"maximum":12},
+        "cues":{
+          "type":"array","maxItems":48,"items":{
+            "type":"object","additionalProperties":false,"required":["id","audio","function","intent"],
+            "properties":{
+              "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
+              "audio":{"type":"integer","minimum":0,"maximum":47},
+              "function":{"enum":["ambience","foley","clue","unease","supernatural_texture","riser","stinger","impact","aftershock","music"]},
+              "intent":{"type":"string","minLength":8,"maxLength":360,"pattern":"\\S"},
+              "pan":{"type":"number","minimum":-0.95,"maximum":0.95},
+              "reveal":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"}
+            }
+          }
+        },
+        "dips":{
+          "type":"array","maxItems":28,"items":{
+            "type":"object","additionalProperties":false,"required":["id","from","to","dB","intent"],
+            "properties":{
+              "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
+              "from":{"$ref":"#/$defs/sound_point"},
+              "to":{"$ref":"#/$defs/sound_point"},
+              "dB":{"type":"number","minimum":-42,"maximum":-0.5},
+              "attack":{"type":"number","minimum":0.04,"maximum":3.0},
+              "release":{"type":"number","minimum":0.04,"maximum":6.0},
+              "intent":{"type":"string","minLength":8,"maxLength":360,"pattern":"\\S"}
+            }
+          }
+        }
+      }
+    },
     "audio": {
       "type": "array",
       "items": {
@@ -1280,17 +1326,17 @@
           "start": {
             "type": "number",
             "minimum": 0,
-            "maximum": 720
+            "maximum": 1800
           },
           "trim": {
             "type": "number",
             "minimum": 0,
-            "maximum": 720
+            "maximum": 1800
           },
           "duration": {
             "type": "number",
             "minimum": 0.05,
-            "maximum": 720
+            "maximum": 1800
           },
           "gain": {
             "type": "number",

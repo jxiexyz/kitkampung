@@ -30,6 +30,10 @@ class World:
         self.objects={o['id']:o for o in data.get('objects',[])}
         self.decks=[Deck.from_obj(o) for o in self.objects.values() if o['kind'] in timber.HOUSES]
         timber.compile(self)
+        self.landform=None
+        if data.get('landform'):
+            from .landform import Landform
+            self.landform=Landform(data['landform'])
         self.fields=[]
         for f in data.get('fields',[]):
             rng=random.Random(f.get('seed',100))
@@ -103,6 +107,10 @@ class World:
         if self.yard:
             support=self.yard.support(at)
             if support is not None:return support
+        if self.landform and self.landform.bridge:
+            deck=self.landform.bridge.support(at)
+            if deck is not None:return deck
+        base=self.landform.base(at) if self.landform else 0.
         x,z=at
         for p in self.data.get("paths",[]):
             pts=p['points']; half=p['width']*.5
@@ -110,8 +118,8 @@ class World:
                 dx=b[0]-a[0]; dz=b[1]-a[1]
                 l=dx*dx+dz*dz
                 t=max(0,min(1,((x-a[0])*dx+(z-a[1])*dz)/l)) if l else 0.
-                if math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<=half:return p.get('rise',.04)
-        return 0.
+                if math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<=half:return base+p.get('rise',.04)
+        return base
 
     def landscape(self,img,c,p,t,wind):
         soil=self.data.get('earth_material')
@@ -123,12 +131,20 @@ class World:
             p={**p,'soil':earth.tone(soil,p)}
         d=ImageDraw.Draw(img); w,h=img.size
         horizon=c.horizon;dx,dz,_=c.basis
+        def painted_form():
+            if self.landform:
+                from . import landform_art as art
+                if self.landform.terrain:art.terrain(d,c,p,self.landform)
+                if self.landform.water:
+                    art.banks(d,c,p,self.landform)
+                    art.water(img,c,p,self.landform.water,self,t,wind)
         if self.data.get('setting'):
             place.paint_land(img,d,c,p,self.data)
+            painted_form()
             for f,rows in self.fields:
                 self.field(d,c,p,t,wind,f,rows)
             for patch in self.data.get('ground',[]):
-                ground(d,c,patch['points'],colour(patch.get('color',p['dry'])),patch.get('height',.012))
+                self.ground_patch(d,c,p,patch)
             for path in self.data.get('paths',[]):
                 self.path(d,c,p,path,clean=True)
             if self.yard:
@@ -154,10 +170,11 @@ class World:
         d.rectangle((0,max(0,min(h,horizon+h*.043)),w,h),fill=p['soil'])
         extent=self.data.get("extent",75.)
         ground(d,c,[(-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent)],p['soil'])
+        painted_form()
         for f,rows in self.fields:
             self.field(d,c,p,t,wind,f,rows)
         for patch in self.data.get('ground',[]):
-            ground(d,c,patch['points'],colour(patch.get('color',p['dry'])),patch.get('height',.012))
+            self.ground_patch(d,c,p,patch)
         for path in self.data.get('paths',[]):
             self.path(d,c,p,path)
         if self.yard:
@@ -196,7 +213,17 @@ class World:
                         fill=ink,width=max(1,round(pix*.007)))
             if dy>4.1:d.line([(bx,by),(bx+ss*.72,by-dy)],fill=tint(ink,p['seed'],.19),width=1)
 
+    def ground_patch(self,d,c,p,patch):
+        fill=colour(patch.get('color',p['dry']));rise=patch.get('height',.012)
+        if self.landform and self.landform.terrain:
+            poly(d,c,[(x,self.landform.base((x,z))+rise,z) for x,z in patch['points']],fill)
+        else:ground(d,c,patch['points'],fill,rise)
+
     def path(self,d,c,p,r,clean=False):
+        if self.landform:
+            from .landform_art import path
+            path(d,c,p,self.landform,r)
+            return
         half=r['width']*.5
         rise=r.get('rise',.04)
         points=r['points']
@@ -231,7 +258,7 @@ class World:
 
     def plant(self,d,c,p,o,t,wind):
         x,z=o['at']; q=self.canopies[o['id']]
-        floor=self.path_support((x,z)) if self.yard else 0.
+        floor=self.path_support((x,z)) if self.yard or self.landform else 0.
         depth=c.depth((x,floor,z))
         scale=c.pixels((x,floor,z))
         if scale is None:return
@@ -246,7 +273,7 @@ class World:
         wx,wz=climate.wind_field(t,(x,z)) if climate else (0.,0.)
         for a,b,tall,zz,var in q[0]:
             sw=gust*tall*.068
-            foot=self.path_support((x+a,z+zz)) if self.yard else 0.
+            foot=self.path_support((x+a,z+zz)) if self.yard or self.landform else 0.
             k=.175*tall if climate else 0.
             pts=[(x+a,foot,z+zz),
                  (x+a*.6+b*.40+sw*.29+wx*k*.225,floor+tall*.48,z+zz+wz*k*.225),

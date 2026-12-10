@@ -4,6 +4,7 @@ from .zoom import view as shot_view,audit as audit_zoom
 from .motion import sample
 from .world import World
 from .captions import measure_lines
+from .caption_karaoke import STYLE as KARAOKE
 from .model import write
 from .pose_checks import boundary_pose
 from .poses import active,MOTIONS,pose
@@ -16,6 +17,7 @@ from . import ghost, place
 def issues(project,cast,worlds,treat,schedule=None):
     warns=[]; locations={k:World(v) for k,v in worlds.items()}
     shots=treat['shots']
+    karaoke=project.get('caption_style')==KARAOKE
     from .hand_continuity import Track
     track=Track(treat,project['fps'],worlds) if treat.get('continuity',{}).get('props') else None
     caption_bridge={}
@@ -34,11 +36,12 @@ def issues(project,cast,worlds,treat,schedule=None):
         for code,msg in place.concerns(world,s,cast,on):add(s,code,msg)
         if world.dressing:
             for code,msg in dressing_concern(world,s,cast,on):add(s,code,msg)
-        for i,cap in enumerate(s.get('captions',[])):
+        cues=s.get('captions',[])
+        for i,cap in enumerate(cues):
             duration,first=caption_bridge.get((s['id'],i),(cap['end']-cap['start'],True))
             if not first:continue
-            widths=measure_lines(cap['text'],1080)
-            if len(widths)>2 or len(cap['text'])/duration>project['caption_limit_cps']:
+            crowded=not karaoke and len(measure_lines(cap['text'],1080))>2
+            if crowded or len(cap['text'])/duration>project['caption_limit_cps']:
                 add(s,'CAPTION_LOAD','Caption is a fast or long read; cut text or hold it longer.')
         actors={a['id']:a for a in s['actors']}
         for hc in (o for o in world.objects.values() if o['kind']=='house'):
@@ -121,7 +124,7 @@ def zoom_audits(project,cast,worlds,treat):
         clock+=round(s['duration']*fps)/fps
     return warns,data
 
-def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None,settings=None,continuity=None,coverage=None):
+def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None,settings=None,continuity=None,coverage=None,caption_timing=None,narrative_edit=None,sound_direction=None):
     report=dict(schema_version=1,source_hash=plan['source_hash'],frames=plan['frames'],
           warnings=warnings,manual_approval=reviewed,limitations="Samples check coordinates/continuity, not semantics, occlusion, lip sync or visual taste.")
     if settings:report['settings']=settings
@@ -131,7 +134,10 @@ def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zoo
     if povs:report['pov']=povs
     if directions:report['direction']=directions
     if coverage:report['coverage']=coverage
+    if caption_timing:report['caption_timing']=caption_timing
     if screenplay:report['screenplay']=screenplay
+    if narrative_edit:report['narrative_edit']=narrative_edit
+    if sound_direction:report['sound_direction']=sound_direction
     if dialogue:
         report['dialogue']=dialogue
         report['limitations']+=' Dialogue checks do not infer phonemes or certify synchronization.'
@@ -141,6 +147,13 @@ def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zoo
          "Watch the decoded export. Check eyelines, pointing, named props, spatial shape, foot placement, portrait edges and imported sound.",
          "Automated review cannot determine who or what a viewer recognizes.",""]
     out.extend(f"- {w['shot']} · {w['code']}: {w['message']}" for w in warnings)
+    if sound_direction:
+        out.extend(['','## Sound direction',sound_direction['intent']])
+        out.extend(f"- {r['id']} · {r['function']}: {r['intent']}" for r in sound_direction['cues'])
+        out.extend(f"- {r['id']} · {r['kind']} at frames {r['first_frame']}–{r['end_frame_exclusive']}: {r['intent']}"
+                   for r in sound_direction['windows'])
+        if sound_direction['repeated_stinger_assets']:
+            out.append('Review reuse of the same stinger asset; repeating the signal can teach the timing. A recurring motif can still be intentional.')
     if settings:
         out.extend(['','## Geography and landmarks'])
         for key,entry in settings.items():
@@ -166,6 +179,9 @@ def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zoo
             subject=q['watch']['id'] if q['watch'] else 'not designated'
             speakers=', '.join(d['speaker'] for d in q['dialogue']) or 'none'
             out.append(f"- {q['shot']}: watch {subject}; dialogue: {speakers}. "+(q['rehearsal_option'] or 'Review picture intent.'))
+    if caption_timing:
+        out.extend(['','## Three-word caption timing',caption_timing['notes']])
+        out.extend(f"- {q['shot']}: {q['authored_groups']} authored, {q['estimated_groups']} estimated groups." for q in caption_timing['shots'])
     if not warnings:out.append("- No warnings from automated checks.")
     (ep/'build'/'review.md').write_text('\n'.join(out)+'\n',encoding='utf-8')
     return report

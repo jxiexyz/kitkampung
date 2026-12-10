@@ -21,12 +21,70 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_-]{0,48}$"
       },
+      "landform": {
+        "type": "object", "additionalProperties": false,
+        "anyOf": [{"required":["terrain"]},{"required":["water"]}],
+        "dependentRequired": {"bridge":["water"]},
+        "properties": {
+          "terrain": {
+            "type":"object", "additionalProperties":false, "required":["x","z","heights"],
+            "properties": {
+              "x":{"type":"array","minItems":2,"maxItems":20,"items":{"type":"number","minimum":-150,"maximum":150}},
+              "z":{"type":"array","minItems":2,"maxItems":20,"items":{"type":"number","minimum":-150,"maximum":150}},
+              "heights":{"type":"array","minItems":2,"maxItems":20,"items":{
+                "type":"array","minItems":2,"maxItems":20,"items":{"type":"number","minimum":-1,"maximum":40}}},
+              "max_grade":{"type":"number","minimum":0.1,"maximum":1.1},
+              "color":{"type":"string","pattern":"^#[a-fA-F0-9]{6}$"}
+            }
+          },
+          "water": {
+            "type":"object","additionalProperties":false,"required":["id","mode"],
+            "properties": {
+              "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
+              "mode":{"enum":["river","lake"]}, "level":{"type":"number","minimum":0.008,"maximum":0.15},
+              "color":{"type":"string","pattern":"^#[a-fA-F0-9]{6}$"},
+              "reflection":{"type":"number","minimum":0,"maximum":0.76},"ripple":{"type":"number","minimum":0,"maximum":1},
+              "seed":{"type":"integer","minimum":0,"maximum":2147483647},
+              "origin":{"$ref":"#/$defs/weather_xz"},
+              "heading":{"type":"number","minimum":-360,"maximum":360},
+              "flow":{"type":"number","minimum":-4.0,"maximum":4.0},
+              "outline":{"type":"array","minItems":4,"maxItems":28,"items":{"$ref":"#/$defs/weather_xz"}},
+              "sections":{"type":"array","minItems":3,"maxItems":26,"items":{
+                "type":"object","additionalProperties":false,"required":["along","center","width"],
+                "properties":{
+                  "along":{"type":"number","minimum":-122,"maximum":122},
+                  "center":{"type":"number","minimum":-62,"maximum":62},
+                  "width":{"type":"number","minimum":1.2,"maximum":35}
+                }
+              }}
+            },
+            "oneOf": [
+              {"properties":{"mode":{"const":"river"}},"required":["sections"],"not":{"required":["outline"]}},
+              {"properties":{"mode":{"const":"lake"}},"required":["outline"],"not":{"anyOf":[
+                {"required":["sections"]},{"required":["flow"]},{"required":["origin"]},{"required":["heading"]}]}}
+            ]
+          },
+          "bridge": {
+            "type":"object","additionalProperties":false,"required":["id","ends","width"],
+            "properties":{
+              "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
+              "ends":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/weather_xz"}},
+              "width":{"type":"number","minimum":0.9,"maximum":3.6},
+              "rise":{"type":"number","minimum":0.25,"maximum":1.9},
+              "color":{"type":"string","pattern":"^#[a-fA-F0-9]{6}$"},
+              "rails":{"type":"boolean"},"posts":{"type":"boolean"}
+            }
+          }
+        }
+      },
       "setting": {
         "type": "object",
         "properties": {
           "context": {
             "enum": [
               "mountain",
+              "river",
+              "lake",
               "forest",
               "home",
               "village",

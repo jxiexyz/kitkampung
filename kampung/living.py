@@ -8,7 +8,7 @@ from .world import World
 ARM_ACTIONS = {'call','point','hold','reach_low','reach_hold','startle','sit_down','stand_up','get_up'}
 
 
-def audit(st, data, bound, required, issue):
+def audit(st, data, bound, required, issue, *, empty_landing_vo=()):
     cfg = data.get('living')
     out = dict(active=required or cfg is not None, tracks=[], events=[], narration=[])
     if cfg is None:
@@ -55,7 +55,7 @@ def audit(st, data, bound, required, issue):
         holds[cue]=row
     opening=data.get('opening',{})
     place_vo=set(opening.get('place_vo',())) if opening.get('mode')=='place_first' else set()
-    out['narration']=[dict(cue=k,hold=holds.get(k),stage='place' if k in place_vo else 'performance')
+    out['narration']=[dict(cue=k,hold=holds.get(k),stage='place' if k in place_vo else ('time_bridge' if k in empty_landing_vo else 'performance'))
                       for k in sorted(vox)]
     if not bound:
         return out
@@ -297,7 +297,7 @@ def audit(st, data, bound, required, issue):
             if at is None or not a<=at<b or not posed or not posed[1]:
                 flag('LIVING_HOLD_UNBOUND',k,'The deliberate hold does not show its performer during this narration.',
                      'Use a real composed frame at the intended reaction, not an empty hold.')
-        elif row['stage']!='place' and len(actual)<min(b-a-1,max(3,ceil((b-a)*.35))):
+        elif row['stage'] not in ('place','time_bridge') and len(actual)<min(b-a-1,max(3,ceil((b-a)*.35))):
             flag('LIVING_STATIC_VO',k,'Little or no measured primary performance happens during this narration.',
                  'Keep a motivated action playing while VO contributes context, or declare and review a deliberate hold. Preserve protected first-experience cues.')
     return out

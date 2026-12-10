@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from .model import episode,load,plan,compiled,write,private_file
+from .model import episode,load,plan,compiled,write,private_file,source_hash
 from .review import issues,write_report,zoom_audits
 from .render import Renderer,render_video,binaries,run
 from .style import ROOT,json_read
@@ -27,16 +27,8 @@ def init(ep,cinematic=False,*,causal=False,living=False):
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative','studio'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
-        if cmd=='studio':
-            b.add_argument('--action',choices=('init','status','request','submit','apply','check-picture',
-                           'adopt-readthrough','recover','lesson','expected','check-animatic','sound-sheet','request-revision'),default='status')
-            b.add_argument('--input');b.add_argument('--by');b.add_argument('--role')
-            b.add_argument('--writer');b.add_argument('--sound')
-            b.add_argument('--job',action='append');b.add_argument('--note')
-            b.add_argument('--reuse',action='store_true');b.add_argument('--file')
-            b.add_argument('--pointer',default='')
         if cmd=='init':
             b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
             b.add_argument('--causal',action='store_true',help='Also require grounded character motivation and dialogue bridges (implies --cinematic)')
@@ -72,7 +64,7 @@ def file_hash(path):
         for chunk in iter(lambda:f.read(262144),b''):h.update(chunk)
     return h.hexdigest()
 
-def check_export(ep,compiled,project,decode):
+def check_export(ep,compiled,project,decode,*,sound_plan=None):
     binaries('ffprobe','ffmpeg')
     target=private_file(ep,'final/episode.mp4')
     receipt=json_read(private_file(ep,'build/native-render.json'))
@@ -86,7 +78,10 @@ def check_export(ep,compiled,project,decode):
           video['codec_name'],video['pix_fmt'],video['avg_frame_rate'],int(video['nb_frames']))
     expect=(1080,1920,'1:1','9:16','h264','yuv420p',f"{project['fps']}/1",compiled['frames'])
     if good!=expect:raise ValueError(f"export mismatch got {good}, expected {expect}")
-    if decode:run(['ffmpeg','-nostdin','-v','error','-i',str(target),'-f','null','-'])
+    if decode:run(['ffmpeg','-nostdin','-v','error','-xerror','-i',str(target),'-f','null','-'])
+    if sound_plan and decode and any(s['codec_type']=='audio' for s in data['streams']):
+        from .sound_direction import export_peak
+        data['sound_qc']=export_peak(target)
     data['passed']=True;data['decode_passed']=decode;data['source_hash']=compiled['source_hash']
     write(ep/'build'/'export_qc.json',data)
     return data
@@ -103,10 +98,6 @@ def main(argv=None):
     args=build_parser().parse_args(argv)
     try:
         ep=episode(args.episode)
-        if args.command=='studio':
-            from . import studio
-            out=studio.cli(ep,args)
-            print(json.dumps(out,ensure_ascii=False,indent=2));return 0
         if args.command=='init':
             init(ep,args.cinematic,causal=args.causal,living=args.living);print(ep);return 0
         if args.command in ('demo','motion-demo'):
@@ -165,7 +156,6 @@ def main(argv=None):
                 vals=load(ep)
                 editable,_,frames,timed,warnings,seconds=screenplay.bind(src,*vals,speech.optional(ep))
                 result=screenplay.report(src,editable,frames,timed,warnings,seconds,vals[0]['fps'])
-                from .model import source_hash
                 result['source_hash']=source_hash(ep)
             screenplay.save(ep,src,result)
             print(json.dumps(result,ensure_ascii=False,indent=2));return 0
@@ -190,7 +180,6 @@ def main(argv=None):
                 result.update(source_hash=h['source_hash'],beat_evidence=editorial.evaluate(ed,*vals,h),
                               reusable_lessons=match,review_scope='Authored intent and geometric checks, not a story quality verdict.')
             else:
-                from .model import source_hash
                 result=dict(source_hash=source_hash(ep),reusable_lessons=[],status='outline_only',
                     author_next='Write editorial.json: story goal/stakes/question, causal beats, payoff, and visible evidence. See docs/editorial-workbench.md.')
             write(ep/'build'/'brief.json',result)
@@ -206,14 +195,16 @@ def main(argv=None):
             document,ed,frames,timed,warnings,seconds=script_binding
             evidence_report=screenplay.report(script,document,frames,timed,warnings,seconds,project['fps'])
             evidence_report['source_hash']=p['source_hash']
-        if args.command in ('approve','validate') or args.command=='render' and not args.proxy:
-            from . import studio
-            studio.require_release(ep)
+        caption_schedule=script_binding[3] if script_binding else ()
+        sound_plan=None
+        if treatment.get('sound_direction') and args.command in ('review','render','validate'):
+            from .sound_direction import compile as bind_sound
+            sound_plan=bind_sound(ep,project,treatment,script_binding)
         if script_mode and args.command in ('stills','storyboard','approve','render','validate'):
             narrative.verify(ep,vals,script,script_binding)
         if args.command=='storyboard':
             if not ed:raise ValueError('storyboard needs editorial.json or screenplay.json; use stills for unplanned episodes')
-            doc=editorial.storyboard(ep,ed,*vals,p,native=args.native,speech_track=speech.prepare(ep,*vals))
+            doc=editorial.storyboard(ep,ed,*vals,p,native=args.native,speech_track=speech.prepare(ep,*vals),caption_schedule=caption_schedule)
             print(f"Storyboard: {len(doc['evidence'])} checked evidence frames in build/storyboard.")
         elif args.command=='learn':
             if args.resolve:
@@ -233,6 +224,7 @@ def main(argv=None):
                               beats=[b for scene in script.get('scenes',[]) for b in scene['beats']] if script else ())
             w+=sw+zw+pw+dw+cw
             if evidence_report:w+=evidence_report['warnings']
+            nr=None
             if script_mode:
                 nr=narrative.report_for(ep,vals,script,script_binding)
                 w.extend(dict(shot='script',code=q['code'],message=q['id']+': '+q['reason'])
@@ -240,13 +232,16 @@ def main(argv=None):
             if ed:
                 for e in editorial.evaluate(ed,*vals,p):
                     w += [dict(shot=e['shot'],code=q,message=f"{e['beat']}: {e['must_read']}") for q in e['issues']]
+            from .caption_karaoke import timing_report
             a=ep/'build'/'approval.json'
             report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'],
                                 inventory(worlds),sr,zr,pr,dr,evidence_report,place.inventory(worlds),
-                                continuity=continuity_summary(project,worlds,treatment,script_binding),coverage=cr)
+                                continuity=continuity_summary(project,worlds,treatment,script_binding),coverage=cr,
+                                sound_direction=sound_plan,caption_timing=timing_report(project,treatment,caption_schedule),
+                                narrative_edit={k:nr[k] for k in ('temporal_ellipses','narration_edit')} if nr else None)
             print(json.dumps(report,ensure_ascii=False,indent=2))
         elif args.command=='stills':
-            r=Renderer(project,cast,worlds,speech.prepare(ep,*vals),treatment=treatment);folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
+            r=Renderer(project,cast,worlds,speech.prepare(ep,*vals),treatment=treatment,caption_schedule=caption_schedule);folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
             for info,s in zip(p['timeline'],treatment['shots']):
                 for i,u in enumerate((.18,.55,.82)):
                     t=s['duration']*u
@@ -277,17 +272,14 @@ def main(argv=None):
                 if ed:editorial.fresh_storyboard(ep,p)
                 for cue in treatment.get('audio',[]):
                     if not (ep/cue['file']).is_file():raise ValueError(f"missing audio: {cue['file']}")
-            output=render_video(ep,p,*vals,proxy=args.proxy)
-            if not args.proxy and studio.active(ep):
-                from .model import source_hash
-                studio.require_release(ep)
-                if source_hash(ep)!=p['source_hash']:
-                    raise ValueError('studio: source changed during native render; rebuild plan and review before using this file')
+            output=render_video(ep,p,*vals,proxy=args.proxy,caption_schedule=caption_schedule,sound_plan=sound_plan)
+            if source_hash(ep)!=p['source_hash']:
+                raise ValueError('sources changed during render; rebuild the plan and review before using this file')
             name='proxy-render.json' if args.proxy else 'native-render.json'
             write(ep/'build'/name,dict(source_hash=p['source_hash'],sha256=file_hash(output)))
             print(output)
         elif args.command=='validate':
-            print(json.dumps(check_export(ep,p,project,args.decode),indent=2))
+            print(json.dumps(check_export(ep,p,project,args.decode,sound_plan=sound_plan),indent=2))
         return 0
     except (ValueError,RuntimeError,KeyError,FileNotFoundError,FileExistsError,subprocess.CalledProcessError) as e:
         print(f"Kampung Senja: {e}",file=sys.stderr)

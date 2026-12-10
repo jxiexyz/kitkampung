@@ -28,6 +28,8 @@ In `treatment.continuity.sounds` describe the source, listener and reveal:
 - `source` can be actor, prop or world. A prop needs its world ID. The listener's optional `as_source` can differ. The evidence frame must include the listener while the audio is active and before the reveal; do not contradict their draft knowledge.
 - `reveal.fact` comes from the screenplay and is released on the named beat only. Evidence must target the actual source. Check acting, sound direction and object readability yourself. Do not name an unrevealed source in subtitles. The checker can compare IDs, not all implied natural-language spoilers.
 
+[Horror sound direction](horror-sound-direction.md) adds optional fixed stereo balance, purposeful bed dips and a frame-locked reveal effect to the same mixer. The original continuity-based audio path still keeps one take over a cut.
+
 To span a line across shots, add `"end_shot":"balik"` to `screenplay.cues[].timing`: `start` is local to the opening shot and `end` to the closing shot. Set `playback.kind:external_vo` and reference one take. A captioned line repeats the same clean text in each shot at the exact local interval. Use plain held text, not restarted word highlighting. Review computes reading time across the whole span; SRT can use adjacent slices.
 
 Use `placement:"bridged"` to begin with an unseen actual speaker and reveal them later. Use `offscreen` if never seen, `onscreen` if already visible, and `narrator` for narration. A picture cut can show a reaction without changing the real source. A cross-cut cue does not duplicate shot-local viseme rows; use manual shot-local visemes when useful. Neither the subtitle nor directions analyze the recording.

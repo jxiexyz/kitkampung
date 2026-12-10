@@ -26,7 +26,9 @@
       ]
     },
     "studio_gate": {
-      "const": true
+      "const": true,
+      "deprecated": true,
+      "description": "Legacy compatibility only. Ignored by the single-filmmaker workflow."
     },
     "scene_start_gate": {
       "const": true
@@ -49,6 +51,10 @@
         "sidecar",
         "off"
       ]
+    },
+    "caption_style": {
+      "enum": ["classic", "karaoke_3"],
+      "description": "New templates use up to three white words and one yellow active word; omitted legacy projects remain classic."
     },
     "caption_limit_cps": {
       "type": "number",
