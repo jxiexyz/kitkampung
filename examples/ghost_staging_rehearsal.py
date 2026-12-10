@@ -4,7 +4,7 @@ from copy import deepcopy
 from .narrative_rehearsals import author as narrative_trail
 from .ghost_story import BLUEPRINT_GHOST
 from kampung.ghost import build_cast
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 
 def author(ep,form):
@@ -45,7 +45,7 @@ def main():
     cmd=argparse.ArgumentParser();cmd.add_argument('--episode',required=True)
     cmd.add_argument('--form',required=True,choices=('pocong','rambut_panjang'))
     args=cmd.parse_args();ep=episode(args.episode)
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('use init --cinematic first')
+    if not untouched_story(ep):raise ValueError('use init --cinematic first')
     author(ep,args.form)
 
 if __name__=='__main__':main()

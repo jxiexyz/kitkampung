@@ -1,6 +1,6 @@
 """Silent, deliberately authored timing sample. No voice generation or sample voice."""
 import argparse
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cap,cam,person,behaviour,pos
 
@@ -63,7 +63,7 @@ DIALOGUE=dict(schema_version=1,lines=[
 ])
 
 def author(ep):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('use a fresh episode from main.py init')
     p=json_read(ROOT/'configs/campaign.json');p['palette']='rimba_day'
     write(ep/'project.json',p);write(ep/'worlds.json',[create_world()])

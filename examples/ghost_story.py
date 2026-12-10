@@ -1,7 +1,7 @@
 """Original Rimba short: distinguish threats by movement, reveal and reaction."""
 import argparse
 from copy import deepcopy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam,pos,person,behaviour
 from .dialogue_story import BLUEPRINT
@@ -83,7 +83,7 @@ def setup():
 
 
 def author(ep):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('use a fresh episode from main.py init')
     p=json_read(ROOT/'configs/campaign.json');p['palette']='rimba_night'
     w,shots=setup()

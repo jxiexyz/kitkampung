@@ -1,24 +1,24 @@
-# Bedah Rimba · teknik dari referensi 9:16
+# Rimba reference breakdown: techniques in a 9:16 source
 
-Rujukan dibuka lokal dari lampiran: satu MP4 H.264/AAC stereo 720×1280, ±50,0 detik; average ~29,82 fps. rea-video offline menandai 16 kandidat segmen. Waktu di bawah adalah hasil baca batas otomatis dan sampel visual; pergeseran sedikit bisa berasal dari overlap/intro transisi. Tidak ada video, potongan, logo, teks identik, karakter atau audio sumber yang dipakai dalam kit.
+The supplied H.264/AAC stereo MP4 was 720×1280, about 50 seconds long, and averaged roughly 29.82 fps. Offline rea-video marked 16 candidate segments. These ranges group sampled visuals around automated boundaries; overlaps and transitions can shift a boundary slightly. No footage, images, logos, verbatim text, characters, or source audio were transferred to the kit.
 
-| Detik | Observasi yang bisa ditunjuk pada gambar | Implementasi yang bisa diulang |
+| Time (s) | Visible evidence | Transferable technique |
 |---|---|---|
-| 0,00–2,78 | Wide rumah malam: bulan biru dingin, bidang tanah cukup tenang, warm pool di area rendah, pohon mengapit kedalaman. Ada pembuka bergerak yang lebih cepat daripada shot diam sesudahnya. | Wide malam dan sedikit tracking; rumah, tangga, batang dan pelita berada di dunia ukuran sama, bukan background gambar tunggal. |
-| 2,78–5,84 | Potong ke jalur hutan dengan tokoh jauh; latar lebih rapat dan arah lintasan terbaca. | Sisakan jalur bersih, variasikan siluet kanopi/lapisan, kecilkan tokoh lewat jarak, bukan ukuran tubuh. Ground-relative travel. |
-| 5,84–10,87 | Teras dan kolong terlihat dalam satu framing; gestur tokoh kecil dan lampu berhenti relatif ke bangunan. Perubahan komposisi tidak secepat shot awal. | Rumah papan + kenaikan langkah, gestur dan hold, pelita dengan glow lokal. |
-| 10,87–14,86 | Hard cut antara lintasan hutan dan bangunan; gelap yang dominan masih menyisakan bentuk batang, daun dan pakaian. | Exposure malam independen dari siang, kontras lokal pada tokoh dan objek, bukan gambar hitam atau sepia. |
-| 14,86–24,78 | Pergantian sudut malam memakai bentuk jauh, jalur daun, dan skala subjek yang berbeda. | Motif menahan pandangan dan potong ke angle berbeda di dunia yang sama. Aksi atau karakter spesifik tidak dibuat ulang. |
-| 24,78–32,46 | Wide malam kembali menekankan pelataran/bangunan; area bawah lebih tenang untuk caption. | Jagalah bidang negatif dan hierarchy shot, tidak perlu menggoyang kamera agar adegan terasa hidup. |
-| 32,46–34,98 | Edit terang ke siang: langit biru, tanah oker, dinding kayu, pepohonan hijau; bukan menaikkan exposure frame sebelumnya saja. | Palet siang vs malam dapat disetel per shot tanpa memindahkan geografi. |
-| 34,98–40,88 | Framing dari kumpulan tokoh ke lebih dekat; wajah/mata, aksen kain, dan tangan terlihat. | Warna orang, gestur menurut beat, aksesori episode-lokal, no forced profile, hold ekspresi. |
-| 40,88–46,14 | Campuran framing tahan dan bergerak; tanaman/rumah berbeda kedalaman relatif ke kamera. | Keyframes eye/look, posisi aktor berbasis meter, kamera stabil. |
-| 46,14–49,97 | Akhir memakai angle dekat rumah lalu ruang dalam dengan papan, sudut, tinggi tubuh dan terang yang berbeda. | Pembatas rumah, lantai/plafon, pelita interior dan pergantian sudut optik; bukan memotong lubang pada dinding agar terlihat. |
+| 0.00–2.78 | Wide night exterior with a cool moon, quiet ground, a low warm pool, and trees framing multiple distances. Reframing is faster than in the following hold. | Start with a restrained establishing move and put the house, stairs, trunks, and lantern on one scale. |
+| 2.78–5.84 | Cut to a forest path and distant figure. The denser landscape still preserves the route. | Keep the path clear, vary canopy silhouettes by depth, and obtain scale through distance, not a shorter actor. Follow the terrain. |
+| 5.84–10.87 | A porch and the space beneath it share the frame. A small gesture plays while light stays anchored to the structure. Reframing is slower than at the start. | Use board construction, grounded steps, a gesture and a hold, and a localized lantern. |
+| 10.87–14.86 | A hard cut crosses between forest path and building. Darkness still leaves trunks, leaves, and clothing readable. | Give night an independent exposure and place contrast on useful subjects and objects. |
+| 14.86–24.78 | Night angles change the plants, distant shapes, and subject scale. | Hold selected views and cut to a different camera in the same world. Do not remake the source character or action. |
+| 24.78–32.46 | A wide night view gives the yard and building priority. A quieter lower area accommodates captions. | Reserve negative space and protect shot hierarchy. Motion does not require camera shake. |
+| 32.46–34.98 | A cut to daylight shows blue sky, ochre earth, wood siding, and green trees, not simply brighter night. | Change time-of-day palettes per shot without changing the map. |
+| 34.98–40.88 | A group setup cuts closer; eyes, faces, cloth accents, and hands become readable. | Retain actor color, use beat-based gestures and episode-local accessories, choose purposeful views, and let expressions hold. |
+| 40.88–46.14 | Both holds and moves are present. Plants and buildings have different apparent distances. | Keyframe eyelines and looks, measure blocking in meters, and keep the camera stable. |
+| 46.14–49.97 | The closing views move from near the house to an interior with visible boards and corners, different body scale, and different light. | Use room boundaries, floor, ceiling, a local lantern, and a motivated lens angle; do not punch artificial holes in walls. |
 
-## Pengukuran dan batas penafsiran
+## Measurements and interpretation limits
 
-Sampel dinormalkan ke 450×800. Di petak tengah-atas yang sama, median RGB referensi pada 6,25 detik malam sekitar **30/37/50** dan 33,50 detik siang **130/163/186**; ini indikasi perbedaan dingin/terang, bukan color target universal karena bagian frame memuat objek berbeda. Median luma di bidang tengah pada dua sampel itu sekitar **31** dan **122** dari 255.
+Samples were normalized to 450×800. Median RGB in the same upper-middle patch was about **30/37/50** at 6.25s (night) and **130/163/186** at 33.50s (day). That illustrates a cool and bright contrast, not a universal color target: different objects occupy the region. Middle-region median luma was about **31** and **122** out of 255.
 
-Pelacakan fitur lokal sederhana (tanpa teks di bagian atas/bawah) menemukan contoh pergeseran robust sekitar 44,8 px dari 0,81→1,35 detik, 15,2 px pada 6,72→7,27, tetapi hanya 1,2 px pada 35,56→36,05 dan 0,7 px pada 40,97→41,48. Angka itu perubahan proyeksi adegan, **tidak membedakan pasti kamera nyata, zoom editorial, atau dominasi objek bergerak**. Kesimpulan berguna: reframing selektif, bukan semua shot otomatis dolly, dan gerakan aktor dapat hidup ketika sudut hampir diam.
+Simple local feature tracking excluded upper and lower text regions. Observed shifts were approximately 44.8 px from 0.81→1.35s, 15.2 px at 6.72→7.27s, 1.2 px at 35.56→36.05s, and 0.7 px at 40.97→41.48s. These are image-plane changes, **not proof of real camera motion, editorial zoom, or moving-object dominance**. Reframe selectively: actors can carry motion while the view holds.
 
-Takarir pembicara terlihat secara visual walaupun mode tanpa OCR tidak mendeteksinya sebagai teks. Trek AAC menunjukkan ujaran/transien; itu bukan bukti TTS atau sumber efek. Tebakan persentase AI/CG dari rea-video **tidak dipakai** untuk mengklaim software, pencipta atau proses sumber. Aksi/karakter spesifik tidak disalin. Hasil kit adalah aproksimasi teknik visual yang teruji, bukan salinan 1:1 atau ukuran kesamaan persepsi.
+Speaker captions were visible in the images but were not detected as text without OCR. AAC patterns suggest speech and transients, not their origin or any TTS use. We did not use rea-video's speculative AI/CG percentages to attribute a tool, creator, or pipeline. The kit adapts visual techniques, not the source characters or actions; no perceptual similarity score or one-to-one match is claimed.

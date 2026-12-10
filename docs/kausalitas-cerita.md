@@ -1,55 +1,41 @@
-# Adegan yang tumbuh dari tindakan tokoh
+# Dramatic causality: scenes grow from choices
 
-KitKampung tidak menulis plot secara otomatis. Gunakan kerangka ini untuk mengecek naskah **sebelum** menyusun shot: apa yang biasa terjadi di tempat ini, apa yang tokoh inginkan, apa yang mengubah situasi hari ini, dan apa akibat pilihannya? Mulai dari kehidupan tokoh, bukan dari kalimat yang ceritanya perlu dipaksakan masuk.
+KitKampung does not write the plot. Before blocking shots, ask what normally happens here, what each person wants, what changes today, and what their response changes in turn. Start from the characters' lives, not a line the author needs to squeeze in.
 
-## Sebelum dan sesudah
+## Before and after
 
-### Kopi dan kuku
+**Coffee and nails.** A weak version jumps from “Punten, katanya ada kopi dari kota?” to “Ada kopi mah, tapi potong kuku dulu.” In the motivated version, Ujang asks about coffee and notices Deni rubbing a sore wrist after digging. “Nyeri, Den?” Deni asks for a massage, then winces at Ujang's nails: “Aduh, kukumu, Jang.” Ujang reaches for clippers already on the table; Deni looks outside: “Isukan wae. Geus peuting.” The action earns the new subject. Let the camera show what Ujang chooses to do with the clippers.
 
-**Janggal:** Ujang datang, “Punten, katanya ada kopi dari kota?” Deni menjawab, “Ada kopi mah, tapi potong kuku dulu.” Deni butuh alasan untuk membicarakan kuku; pembeli kopi tidak punya alasan untuk langsung mengeluarkan gunting.
+**Crackers and a broom.** Do not make the grandchild sweep without cause and let VO explain it. Show crumbs falling from a cracker. Grandma notices the floor: “Itu remahnya berceceran.” The grandchild looks and reaches for the broom. Grandma stops them: “Eh, jangan sekarang.”
 
-**Revisi (mainkan, jangan dinarasikan):** Ujang datang mencari kopi. Deni sedang mengusap pergelangan tangannya, habis nyangkul. Ujang lihat tangannya dan bertanya, “Nyeri, Den?” Deni minta dibantu pijat; ia meringis begitu kuku Ujang menekan kulit. “Aduh, kukumu, Jang.” Ujang meraih gunting kuku yang sudah kelihatan di meja. Deni melirik ke luar. “Isukan wae. Geus peuting.” Deni menghentikan tindakan yang sedang akan terjadi, bukan menyisipkan topik dari luar adegan. Bila pilihan Ujang untuk berhenti penting, beri ruang agar penonton melihat apa yang ia lakukan dengan gunting itu.
+> **Grandchild:** “Ih, kan tadi Nenek bilang kotor.”
+> **Grandma:** “Isukan wae. Geus peuting, pamali.”
+> **Grandchild:** “Pamali kunaon?”
 
-### Kerupuk dan sapu
+Grandma stops folding. Hold before the answer or cut. The question follows from two conflicting instructions. If the child disobeys, give them a specific reason and a consequence that changes the next scene. The sample's dialect and beliefs are local choices, not universal rules.
 
-**Janggal:** Cucu tiba-tiba menyapu, langsung dimarahi karena pamali, lalu VO menjelaskan kenapa ia menyapu.
+**Outside horror.** Mira intends to stop briefly. Two cups are visible. Her mother, offscreen, offers one still warm. Mira says “Kirain Ibu udah tidur” and sits. The offer and choice speak for themselves. A nonlinear edit can show someone stop, then reveal the marker they made earlier; the cause comes first **in story time**, not necessarily screen time. Silent stories may use no dialogue threads. Do not force a formula or quota.
 
-**Revisi:** Cucu makan kerupuk. Remah jatuh. Nenek melihat lantai dan menegur, “Itu remahnya berceceran.” Cucu melirik remah lalu mengambil sapu, tanpa penjelasan tambahan. Nenek menghentikannya: “Eh, jangan sekarang.”
+## Authoring and review
 
-> **Cucu:** “Ih, kan tadi Nenek bilang kotor.”
->
-> **Nenek:** “Isukan wae. Geus peuting, pamali.”
->
-> **Cucu:** “Pamali kunaon?”
+Use `python main.py init --episode new_story --causal`. This enables the cinematic gate and `project.json: "script_causality": true`. A required causality declaration cannot be omitted silently. Older episodes and `--cinematic` remain valid. Existing projects can add `narrative.causality` and opt in with the project flag.
 
-Nenek berhenti melipat kain. Tahan sebentar sebelum menjawab atau berpindah adegan. Pertanyaan lahir dari dua arahan yang kelihatan bertentangan. Jika cerita ingin menunjukkan cucu mengabaikan Nenek, beri ia alasan yang spesifik dan akibat yang mengubah adegan berikutnya, bukan sekadar potong ke kejutan. Ragam bahasa dan kepercayaan mengikuti tokoh dan tempat; pilihan contoh tidak menjadi aturan wajib semua episode.
-
-### Di luar horor
-
-Mira hanya berniat singgah. Ia melihat dua cangkir. Suara Ibu dari luar bingkai menawarkan satu cangkir yang masih hangat. Mira spontan berkata, “Kirain Ibu udah tidur,” lalu duduk. Ajakan dan keputusan terlihat dan terdengar melalui sumbernya; tidak perlu narator menerangkan bahwa hubungan mereka menghangat. Dalam alur tak berurutan, pembuka boleh menunjukkan tokoh menghentikan langkah; potongan kemudian memperlihatkan tanda yang ia buat lebih awal. Sebab lebih dulu **di waktu cerita**, meski penonton menemukannya belakangan. Cerita tanpa dialog mengisi daftar topik dengan kosong. Jangan memaksa pola adegan, kuota gerak, atau jumlah sebab.
-
-## Kontrak pengarang dan penyunting
-
-Gunakan `python main.py init --episode cerita_baru --causal`. Ini menyalakan gate sinematik beserta `project.json: "script_causality": true`; hilangnya deklarasi kausal tidak diam-diam meloloskan draft. Cerita lama dan `init --cinematic` tanpa mode baru tetap kompatibel. Episode yang sudah ada juga bisa memilih kontrak ini dengan menambahkan `narrative.causality`, dan memasang flag bila ingin mewajibkannya selama produksi.
-
-- **Satu sumber urutan:** tulis `screenplay.json` seperti biasa. `because` menunjuk sebab langsung yang terjadi lebih dahulu dalam waktu dunia cerita. Gunakan `choice` untuk keputusan yang benar-benar berpengaruh, bukan tiap gerakan tangan. `change` adalah fakta tentang apa yang berubah; jangan hanya menulis ulang aksi. Tujuan tiap tokoh tetap di `narrative.scenes[].wants`.
-- **Pilih momen untuk diperiksa.** Isi `narrative.causality.drivers` (setidaknya satu untuk episode) untuk semua `choice` dan perubahan penting lain yang perlu ditinjau. Gunakan `beat, actor, routine, why_now, presentation, result` (jenis perubahan: `information|relationship|risk|choice|material|emotion`). `actor` wajib jika beat adalah pilihan; discovery/circumstance boleh tidak berpusat pada pengambil keputusan. `consequences_in` opsional untuk akibat di beat berikutnya yang sungguh memiliki driver ini dalam `because`. Akibat dapat terjadi di beat yang sama melalui `change`.
-- **Pilih cara penonton menemui sebab.** Untuk `witnessed`, `trigger:{beat,channel[,cue]}` menunjuk sebab di `because` yang diperlihatkan atau diperdengarkan sebelum aksi memerlukannya. Channel `picture` merujuk bukti visual, `sound` butuh efek non-VO yang memang terikat ke timeline, `dialogue` butuh ID `cue` dari tokoh sungguhan, dan `silence` merujuk beat hening tanpa suara dialog/narasi terjadwal di jendela bukti. `established` hanya untuk tindakan awal atau rutinitas mandiri tanpa sebab sebelumnya yang sudah ditulis. Untuk `withheld`, sebab **terjadi lebih awal** tapi ditampilkan belakangan; jelaskan bagaimana penonton akan paham lewat `orientation`. Peraturan `timeline_bridge` yang sudah ada tetap berlaku saat kembali ke masa lampau. `at_cue` opsional menilai awal ucapan tokoh yang melakukan tindakan; bila tidak dipakai, gate memakai frame bukti aksi.
-- **Tandai topik yang nyata.** `topics:[{cue,thread}]` memberi satu topik pada setiap dialog tokoh yang benar-benar ditayangkan, bukan baris VO atau tertulis saja. Beberapa balasan boleh memakai `thread` sama. Untuk dua cue berdampingan dengan topik berbeda **di scene yang sama**, tulis `topic_bridges:[{from,to,source,reason}]`. Sumber adalah aksi, suara, dialog atau hening yang benar-benar menjembatani, bukan label “topik baru”. Untuk interupsi berniat, `source.interrupt` berisi alasan; runtime mengecek baris sumber sudah mulai sebelum respons, bukan memaksa menunggu seluruh baris selesai. Tetap patuhi aturan playback/crosstalk yang sudah ada.
-- **Lakukan read-through, bukan mengetik kata “lolos”.** Isi `script-review.json.causal_readthrough.drivers` dari template yang dibuat CLI: `{beat,status,routine,first,why_now,consequence}`. Bayangkan cerita utamanya dihapus: apa yang masih orang itu lakukan? Di mana dan kapan penonton menemui pemicu asli? Kenapa orang ini melakukan itu **sekarang**, bukan hanya karena penulis perlu pindah adegan? Apa yang berubah, dan kapan terlihat? Untuk `topic_bridges` isi `{cue,status,notes}`: baca kedua dialog dan jeda/aksi di antaranya; apakah percakapan masuk akal tanpa menerangkan fakta yang sudah sama-sama mereka tahu? Status `revise` menahan persetujuan sampai revisi ditinjau. Kalimat yang mengulang fakta terdaftar yang sudah diketahui kedua pembicara ditandai untuk ditinjau, bukan dilarang: menekan, bercanda, atau mengingatkan masih dapat berfungsi.
+- In `screenplay.json`, `because` names immediate earlier causes in story time. Use `choice` for consequential decisions, not each gesture. `change` should say what became different rather than repeat the action. Keep each character's wants in `narrative.scenes[].wants`.
+- Use `narrative.causality.drivers` for all `choice` rows and other key changes, at least one per episode: `beat,actor,routine,why_now,presentation,result`. Result is `information|relationship|risk|choice|material|emotion`. A choice needs an actor; a discovery or circumstance may not. Optional `consequences_in` points to later beats listing this driver in `because`. An immediate effect can be the same beat's `change`.
+- For `witnessed`, `trigger:{beat,channel[,cue]}` must reach the viewer before the response needs it. `picture` uses evidence, `sound` uses timed non-VO FX, `dialogue` names a real cue, and `silence` reserves an evidence window without scheduled VO/dialogue. `established` is for a starting action or routine with no authored earlier cause. If `withheld`, the cause still happens first; explain the later screen discovery in `orientation`. `timeline_bridge` still applies when time jumps backward. Optional `at_cue` uses the acting character's speech start instead of the action's proof frame.
+- `topics:[{cue,thread}]` covers actual character dialogue, not narrator or written-only cues. Adjacent different threads **within one scene** need `topic_bridges:[{from,to,source,reason}]`. Bridge through real action, sound, dialogue or silence. For an interruption, document `source.interrupt`; the source line must begin before the response, but need not finish. Existing playback/crosstalk rules apply.
+- In `script-review.json.causal_readthrough.drivers` use `{beat,status,routine,first,why_now,consequence}`. What would still happen if the main plot vanished? Where does the audience get the real trigger? Why does this person act now? When does the result become visible? For `topic_bridges` use `{cue,status,notes}` after reading the lines and staging between them. `revise` blocks approval. Repeating registered facts both people already know is flagged, not universally forbidden; a joke, pressure tactic or reminder can work.
 
 ```sh
 python main.py init --episode uji_mira --causal
 python -m examples.causal_rehearsal --episode uji_mira --kind room
 python main.py narrative --episode uji_mira --draft
-# Baca build/narrative.json dan isi build/script-review-template.json sebagai script-review.json.
-python main.py narrative --episode uji_mira --draft --action approve --by "Nama editor" --note "Apa yang dicek"
+# Turn build/script-review-template.json into an honest script-review.json.
+python main.py narrative --episode uji_mira --draft --action approve --by "Actual editor" --note "What was checked"
 python main.py plan --episode uji_mira
 python main.py narrative --episode uji_mira
 python main.py storyboard --episode uji_mira
 python main.py render --episode uji_mira --proxy
 ```
 
-Contoh dari CLI: `room` drama sehari-hari tanpa narator, `trail` kalimat memori berbahasa Inggris dengan sebab ditahan dan keputusan tanpa dialog, `jump` draft identik dengan `room` tetapi tanpa jembatan yang dideklarasikan: ditolak sampai sumber dan alasannya ditulis. Contoh membuat sumber, tidak mengisi persetujuan. Gunakan contoh untuk belajar kontrak, bukan template cerita yang harus diikuti.
-
-Laporan membandingkan referensi dan frame/jendela cue yang betul-betul terikat; pada tahap draf, waktu layar baru perkiraan urutan. `plan` masih boleh dibuat untuk membantu revisi; preview/storyboard/output tidak boleh lewat tanpa persetujuan naskah dan gate terikat. Gate tidak memahami perubahan topik dari teks bebas, melihat akting di piksel, memeriksa nada rekaman, atau menilai apakah motivasinya manusiawi. Itu pekerjaan penulis dan penyunting. Periksa juga [penonton mengalami dulu](voice-first-experience.md): VO yang baik menyumbang konteks atau pengalaman baru, bukan menutup kekurangan sebab, membocorkan kejadian, atau merangkum aksi. Tetap gunakan rekaman eksternal jika ada; tidak ada engine suara baru.
+`room` is naturalistic drama without a narrator. `trail` uses English memory VO, a withheld cause and a silent choice. `jump` is `room` without the bridge and fails. Examples author sources, not approval. The draft compares references and expected order; the bound check uses actual frames and cue windows. `plan` is allowed while revising, but not preview/storyboard/output without the script gate. The kit does not infer semantic topic shifts, read acting from pixels, judge delivery or decide whether motivation feels human. Review these yourself. Preserve [first experience](voice-first-experience.md); new context is valid VO, filling a causality gap or restating action is not. Import external speech only.

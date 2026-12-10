@@ -1,10 +1,8 @@
-# Zoom halus dari jauh ke dekat
+# A smooth optical zoom from wide to close
 
-Pakai bila pergeseran perhatian **dalam satu shot** berguna: penonton sempat mengenali pelataran, kemudian membaca ekspresi atau detail benda. Contoh ini menahan tempat sekitar 1,3 detik, memperbesar lensa selama 5,8 detik, lalu menahan hasil dekat sekitar 1,8 detik. Tidak ada potongan tersembunyi, crop dari gambar jadi, upscale, atau getar kamera.
+Use one when moving attention **within a shot** helps the audience understand the yard first, then read a face or object. The sample holds about 1.3s, changes the lens for 5.8s and holds close for about 1.8s. No hidden cut, bitmap crop, upscale, or shake.
 
-## Tulis pada satu shot di `treatment.json`
-
-Di bawah ini fragmen shot, bukan pengganti field normal (aktor, world, durasi, dan lain-lain).
+Add this fragment to a normal shot in `treatment.json`:
 
 ```json
 {
@@ -25,16 +23,14 @@ Di bawah ini fragmen shot, bukan pengganti field normal (aktor, world, durasi, d
 }
 ```
 
-- `camera` menyimpan satu key tripod; `eye` tetap. `look` adalah arah dasar yang wajar dari setup awal. Lensa awal tetap field `camera[0].lens`; `zoom.to_lens` adalah lensa akhir dan bukan persentase crop, milimeter, atau zoom editor video.
-- `start/end` dihitung dalam detik shot. Sebelum mulai dan sesudah selesai, lensa menahan nilai masing-masing. Transisi memakai kurva quintic pada log lensa agar tidak ada bantingan percepatan di ujung. Batas rasio 1,10×–8× dan minimal .40 detik. Untuk zoom panjang yang terasa tenang, beri waktu beberapa detik dan sisakan hold.
-- `screen: [x,y]` adalah posisi target di frame 0–1; contoh `[.50,.38]` menempatkan kepala dekat tengah atas. Jika dihilangkan, posisinya `[.50,camera[0].anchor]`. **Posisi target bukan jaminan seluruh badan atau benda masuk frame**. Tentukan bagian yang penting saat lensa paling besar, dan periksa komposisinya.
-- Target aktor memakai ID illustrated pada shot yang sama; pilih `anchor: "head"` (bawaan) atau `"chest"`. Arah bidik mengikuti sendi yang dirender, dengan sedikit peredam gerak cepat. Angka posisi tidak mengubah reka gerak, arah tatapan, atau kontak kaki.
-- Contoh target benda: `{"kind":"prop","id":"peti","part":"kunci"}` jika `peti` adalah objek `authored` dengan part `kunci`. Tanpa part, pilih anchor objek. Pelita mengikuti pusat lampu dan lonceng mengikuti posisi lonceng. Tidak perlu membuat ID tambahan untuk tiap posisi kamera.
-- **Zoom bukan dolly.** Zoom mengubah sudut pandang lensa dari tempat yang sama, jadi tidak menghasilkan pergeseran parallax seperti kamera yang berpindah. Untuk mendekat secara fisik atau keluar dari halangan, pakai beberapa key `camera.eye/look/lens` biasa pada shot tanpa `zoom`. Keduanya sama-sama memakai proyeksi asli kit dan tidak memakai zoom bitmap.
+- `camera` has one locked tripod key; `eye` stays fixed and `look` sets the initial direction. Starting lens is `camera[0].lens`; `zoom.to_lens` is the actual end lens, not focal millimeters or editor crop percentage.
+- `start/end` are shot seconds. The lens holds outside the interval and uses quintic easing on log lens during it. Allowed ratio 1.10×–8×, minimum .40s. Give a quiet long move several seconds and holds.
+- `screen:[x,y]` is normalized 0–1; `[.50,.38]` favors upper center. Default `[.50,camera[0].anchor]`. This sets a target point, **not** a guarantee the whole actor or prop fits.
+- Target an illustrated actor in the same shot and `anchor:"head"` (default) or `"chest"`; aim follows the actual joint with light damping, not a change to pose, gaze or foot contact.
+- Target a prop with `{"kind":"prop","id":"peti","part":"kunci"}` when the authored object has that part. Omit `part` for the object anchor. Lantern and bell follow their actual centers; do not generate separate view props.
+- Zoom is not a dolly: it changes field of view without translational parallax. For physical travel around a foreground obstruction, use normal eye/look/lens keys and no `zoom`. Both use the real projection, not image resizing.
 
-## Cek sebelum jadi
-
-`main.py plan` menolak ID/part yang tidak ada, jarak ekstrim, timing di luar shot, dan penggunaan lebih dari satu key tripod. `main.py review` menulis rasio, posisi target, ukuran perkiraan bagian yang dibidik, dan waktu pengukuran di `build/review.json → zooms`. Ada peringatan untuk target terlalu kecil di akhir, keluar batas aman, benturan area caption, perubahan arah terlalu tiba-tiba, dan lintasan fokus yang menembus dinding stilt/bilik yang tertutup. Pemeriksaan dinding bersifat geometris; bingkai, daun, prop lain, arah lihat, cahaya, dan komposisi tetap harus diperiksa saat memutar hasil. Jika akhir terlalu sempit, kecilkan lensa akhir atau pilih bagian yang lebih kecil; jangan menggeser tokoh agar kamera tampak beres.
+`plan` rejects missing IDs/parts, extreme distances, out-of-shot timing and more than one tripod key. `review` reports ratio, projected position and size and times under `build/review.json → zooms`. It flags small final targets, safe-frame violations, caption conflict, abrupt aiming and target paths through a closed stilt/bilik wall. That is a geometric test; inspect other occluders, light, gaze and composition in playback. If too tight, reduce the final lens or target a smaller part, not move the actor to hide it.
 
 ```sh
 python main.py init --episode zoom_raka
@@ -43,7 +39,7 @@ python main.py plan --episode zoom_raka
 python main.py review --episode zoom_raka
 python main.py stills --episode zoom_raka
 python main.py render --episode zoom_raka --proxy
-python main.py approve --episode zoom_raka --by "Nama reviewer" --note "Periksa hold awal/akhir, posisi pandang dan pembingkaian."
+python main.py approve --episode zoom_raka --by "Actual reviewer" --note "Checked starting/ending holds, eyeline, and framing."
 python main.py render --episode zoom_raka
 python main.py validate --episode zoom_raka --decode
 ```

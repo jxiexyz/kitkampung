@@ -1,7 +1,7 @@
 """Author two original editorial fixtures after using the standard init command."""
 import argparse
 import copy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam,pos,behaviour,person,cap
 
@@ -103,7 +103,7 @@ def ed():
           dict(kind='prop',id='rambu',part='layang'),'Bentuk layang-layang bersudut dan ekornya terbaca pada dahan.',.080,['belok'])])
 def seed(ep,followup=False):
     if not ep.is_dir() or (ep/'editorial.json').exists():raise ValueError('use an unused episode created by main.py init')
-    if (ep/'story.md').read_text()!= (ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('example will not replace an edited episode')
     q=ed(); story=STORY; cast=copy.deepcopy(CAST);worlds=copy.deepcopy(WORLD);scenes=staged(followup)
     if followup:

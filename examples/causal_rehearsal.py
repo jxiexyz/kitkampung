@@ -1,7 +1,7 @@
 """Opt-in story causality rehearsals. Authors sources, not approvals."""
 import argparse
 
-from kampung.model import episode, write
+from kampung.model import episode, write,untouched_story
 from kampung.style import ROOT, json_read
 from . import narrative_rehearsals
 
@@ -46,6 +46,6 @@ if __name__ == '__main__':
     parser.add_argument('--kind', choices=('room','trail','jump'), default='room')
     args = parser.parse_args()
     ep = episode(args.episode)
-    if (ep/'story.md').read_text() != (ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('Run init --causal on a fresh episode; this example does not replace existing authored work.')
     author(ep, args.kind)

@@ -1,0 +1,28 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$defs":{
+    "actor":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,48}$"},
+    "hint":{"type":"object","additionalProperties":false,"properties":{
+      "model":{"type":"string","minLength":1,"maxLength":80},
+      "skill":{"type":"string","minLength":1,"maxLength":120},
+      "budget":{"type":"string","minLength":1,"maxLength":80}
+    }}
+  },
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","profile","adapter","director","workers","features","max_parallel","max_revisions"],
+  "properties":{
+    "schema_version":{"const":1},"profile":{"enum":["solo","core","full"]},"adapter":{"const":"file"},
+    "director":{"$ref":"#/$defs/actor"},
+    "workers":{"type":"object","minProperties":1,"maxProperties":15,
+      "propertyNames":{"enum":["solo","story","screenplay","script_doctor","direction","design","world","camera","animation","performance","voice","sound","editor","continuity","finish","critic"]},
+      "additionalProperties":{"$ref":"#/$defs/actor"}},
+    "features":{"type":"array","maxItems":7,"uniqueItems":true,
+      "items":{"enum":["custom_cast","custom_world","acting","dialogue","sound","continuity","finish"]}},
+    "roles":{"type":"array","maxItems":7,"uniqueItems":true,
+      "items":{"enum":["design","world","performance","voice","sound","continuity","finish"]}},
+    "hints":{"type":"object","maxProperties":15,"additionalProperties":{"$ref":"#/$defs/hint"}},
+    "max_parallel":{"type":"integer","minimum":1,"maximum":12},
+    "max_revisions":{"type":"integer","minimum":0,"maximum":8},
+    "test_fixture":{"type":"boolean"}
+  }
+}

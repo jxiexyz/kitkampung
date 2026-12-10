@@ -1,25 +1,25 @@
-# Hantu samar dulu, bentuk jelas hanya pada klimaks
+# Keep an apparition partial until its reveal
 
-Untuk sebuah produksi cerita baru: `python main.py init --episode cerita_baru --cinematic`. Pilih bentuk hantu di `ghost`/cast seperti biasa. **Rancang rasa takut sebelum merancang wajah.** Awali dengan hal yang bisa disaksikan: suara yang punya arah, reaksi seseorang, atau jejak di tempat yang wajar. Kalau respons atau bunyi sudah cukup, jangan taruh hantu di gambar. Jangan mengulang bayangan seperti pola wajib; beberapa cerita boleh tidak membuka bentuk jelas sama sekali.
+For a new production use `init --cinematic` or `init --living` and define the ghost through `ghost` or cast as usual. Start with a credible directional sound, reaction or trace. Leave the figure out when these are enough. Do not repeat a shadow by formula, and do not force every story to show a clear creature.
 
-## Staging di shot, bukan di desain rig
+## Stage it in the shot, not the rig design
 
-`treatment.json → shots[].actors[].apparition` menjelaskan bagian yang sungguh dirender. Dipakai untuk semua rig `apparition`, bukan nama spesies tertentu. Atur posisi, arah, jalur/gerakan, dan kamera seperti biasa; ini lapisan tambahannya.
+Use `treatment.json → shots[].actors[].apparition` for any apparition rig, regardless of species. Actor position, facing, path and camera keep their usual contracts.
 
-| Tahap | Contoh nilai `apparition` | Hasil |
+| Phase | Example | Result |
 |---|---|---|
-| Tidak muncul | `{"stage":"hidden"}` atau aktor dikeluarkan dari daftar shot | Tidak ada tubuh, wajah, atau bayangan dari rig. Arah pandang/reaksi atau suara dapat membawa adegan. |
-| Fragmen sekilas | `{"stage":"glimpse","start":0.67,"end":1.73,"fragment":"edge_left"}` | Potongan siluet dari rig yang benar, muncul lalu hilang halus **di dalam** jendela shot. Tidak membawa mata, wajah, tekstur, atau lipatan detail. |
-| Bentuk utuh di cut | `{"stage":"reveal","start":0,"end":2.72,"entry":"cut"}` | Render biasa mulai pada shot klimaks yang sengaja dikomposisi. Wujud utuh bukan close-up mata; tahan secukupnya agar terbaca. |
-| Bentuk utuh dalam shot | `{"stage":"reveal","start":0.32,"end":2.70,"entry":"emerge"}` | Kamera bisa tetap diam; setelah ruang kosong, badan terbentuk dengan fade lokal 0,18 detik. Ambil bukti pada frame pertama yang sudah terbentuk, 0,50 detik dalam contoh 30 fps. |
+| Absent | `{"stage":"hidden"}` or omit the actor | No visible body, face or rig shadow. Let sound, eyeline or reaction carry it. |
+| Brief fragment | `{"stage":"glimpse","start":0.67,"end":1.73,"fragment":"edge_left"}` | A soft-edged portion of the real silhouette inside the shot window, without eyes, a face, texture or detailed folds. |
+| Full at cut | `{"stage":"reveal","start":0,"end":2.72,"entry":"cut"}` | Full rig in a deliberately framed climax. Full form does not mean an eye close-up. |
+| Full within shot | `{"stage":"reveal","start":0.32,"end":2.70,"entry":"emerge"}` | After negative space the body forms through a .18s local fade. Set evidence on the first fully formed frame, .50s in this 30fps example. |
 
-- `fragment` bisa `edge_left`, `edge_right`, `hem`, atau `distant`. Tiga pertama menahan bagian tubuh dan menghilangkan identitas melalui coverage alfa, bukan blur yang menutupi seluruh gambar. `distant` membiarkan kontur utuh tanpa detail tetapi hanya jika proyeksinya tetap ≤16% dari tinggi potret sepanjang jendela. Gunakan tubuh di belakang batang, tiang, tirai, atau ranting **sebagai bagian dunia yang benar-benar ada**, bila membantu. Depth renderer bekerja seperti biasa; editor tetap harus memastikan penutupan terlihat alami pada tiap sudut.
-- Waktu start/end lokal; akhir tak termasuk dalam jendela. Glimpse adalah sekitar 0,24–1,25 dtk termasuk fade; anggaran seluruh film untuk semua glimpse maksimum 2,75 dtk, dengan jarak tanpa glimpse minimal 0,45 dtk di antara rentang. Pemeriksaan membulatkan konservatif ke frame dan menggabungkan cut yang berhimpit; potong-potong tidak membuat paparan panjang lolos. Gunakan bukan untuk muncul gelap terus-menerus, tetapi untuk satu dua petunjuk yang bisa salah ditafsirkan.
-- `reveal` bukan preset kejutan atau auto-insert. Satu jendela clear per sosok yang benar-benar dipilih untuk terlihat utuh; tutup dengan reaksi/akibat. Jika ingin lebih dari satu sosok, setiap sosok punya peran dan beat jelas, bukan giliran otomatis seluruh cast.
+- Fragments: `edge_left`, `edge_right`, `hem`, or `distant`. The partial forms use coverage, not whole-frame blur. `distant` shows a full outline without details only if projected height stays ≤16% of the portrait frame. A tree, post, curtain, or branches can cover the actor **only when they are actual world objects**; inspect across angles.
+- Start/end are shot-local, end-exclusive. Each glimpse is around .24–1.25s including easing, all glimpses together ≤2.75s, with ≥.45s between ranges. Conservative frame rounding and edit merging prevent evasion by cutting a long appearance into pieces.
+- A reveal is not an auto-insert or mandatory jump. Each intentionally revealed creature gets one full window, with its own role and beat if there are several. Give a consequence or reaction.
 
-## Tautkan ke screenplay dan gate
+## Bind the reveal to the story gate
 
-Di `narrative.json` tambah daftar `apparitions`:
+Add the following to `narrative.json`:
 
 ```json
 {
@@ -27,24 +27,24 @@ Di `narrative.json` tambah daftar `apparitions`:
     {
       "actor": "bayang_bambu",
       "climax": "di_batas",
-      "reason": "Sebelum petunjuk simpul dipahami, penonton hanya melihat tepi kain; bentuk jelas saat keputusan menyeberang sudah punya biaya."
+      "reason": "Before the knot becomes meaningful, viewers see only the cloth edge. The figure becomes clear once crossing carries a cost."
     }
   ]
 }
 ```
 
-Cuplikan di atas melengkapi data naratif, bukan file naratif utuh. Jika cerita tidak membuka bentuk jelas, hilangkan `climax`; jangan masukkan `reveal` di treatment. Hantu yang tidak benar-benar tampil tidak membutuhkan baris niat. Jika hantu tampil, arah naratif menyediakan alasan khusus, `climax` menunjuk beat **setelah** pembuka dan terhubung sebab-akibat dengan bukti yang lebih dulu tayang, dan `screenplay.scenes[…].beats[…].evidence` pada beat itu harus mengarah ke aktor dan frame tepat pada awal wujud utuh. Untuk yang terlihat melalui fade, pilih frame pertama setelah fade selesai. Bukti singkat sebelumnya lebih baik mengarah ke apa yang penonton perlu baca (reaksi, lawang kosong, tali, benda), bukan berpura-pura bisa melihat muka.
+This supplements, rather than replaces, the narrative file. Omit `climax` and do not stage `reveal` if the form never becomes clear. A ghost never shown does not need an intent row. If one appears, give specific intent; `climax` points to a post-opening beat causally linked to earlier evidence. Its screenplay evidence must target the actor at the first fully clear frame, after fade if used. Earlier evidence can target a reaction, doorway, tie or object rather than pretending the viewer could see its face.
 
-Untuk spoiler yang terdaftar di `narrative.guards`, tandai fragmen samar sebagai `beat.hints` dan beri alasannya dalam `guard.hints` jika fragmen memang bagian dari petunjuk sebelum fakta dilepas. Jangan menyebut petunjuk samar sebagai konfirmasi identitas. Informasi ke penonton dan informasi ke tokoh berbeda. Buka bentuk melalui sudut/tempat yang bermakna, bukan guncangan, strobe, jump scare, atau blur penuh.
+For a fact in `narrative.guards`, put ambiguous fragments in `beat.hints` and justify them in `guard.hints`. Do not make a hint confirm identity; character and viewer knowledge may differ. Reveal through a meaningful angle/place rather than shake, strobe, full blur or an arbitrary jumpscare.
 
 ```sh
 python main.py plan --episode cerita_baru
 python main.py narrative --episode cerita_baru
 python main.py storyboard --episode cerita_baru
 python main.py render --episode cerita_baru --proxy
-# Setelah benar-benar menonton review, approve → render → validate --decode.
+# Watch, revise if needed, then approve, render and validate --decode.
 ```
 
-Narrative/report menampilkan jendela frame dan waktunya. **Proyek bergate:** aktor `apparition` yang muncul dalam daftar shot tanpa label gagal pada preflight; renderer yang dikonfigurasi cinematic tidak menampilkan bentuk tanpa label. Gambar produksi dan export tidak melompati gate. Episode lama tanpa gate/label dan perintah `design` tetap dapat memperlihatkan desain wajah secara jelas. Masukkan label hanya melalui alur gate, bukan untuk diam-diam mengubah episode yang sudah jadi.
+The report gives frame/time windows. In gated projects, an on-list apparition without a staging label fails preflight; the cinematic renderer does not show an unlabeled ghost. Production stills and export cannot bypass the gate. Older ungated work and `design` may show the full design. Do not retrofit old episodes silently.
 
-Dua contoh: setelah `init --cinematic`, jalankan `python -m examples.ghost_staging_rehearsal --episode ID --form pocong` atau `--form rambut_panjang`. Contoh tidak membuat persetujuan palsu atau membuat VO. Tonton hasil pada ukuran layar yang dipakai penonton: dari frame pertama dengan sosok tersembunyi, tengah glimpse, setelah kembali kosong, hingga klimaks. QC memeriksa jadwal, perkiraan ukuran/proyeksi, dan target. Mesin tidak dapat menyimpulkan apakah penonton sudah mengenali jenis hantu atau apakah objek dunia menutupinya dengan artistik. Elemen yang digambar manual sebagai `prop` tidak otomatis dikenali sebagai hantu; gunakan rig atau review visual untuk kasus kreatif tersebut.
+After `init --cinematic`, run `python -m examples.ghost_staging_rehearsal --episode ID --form pocong` or `--form rambut_panjang`. The examples do not fabricate approvals or generate voice. Check the sequence from absent to mid-glimpse to clear space to climax at the audience's actual size. QC checks timing, approximate scale and target, not species recognition or artistic occlusion. An authored `prop` is not automatically recognized as a ghost; use the rig or explicitly review the exception.

@@ -1,10 +1,8 @@
-# Kit hantu: wajah, siluet, gerak
+# Apparition design: face, silhouette, and motion
 
-Hantu adalah pemeran episode, tidak aktif secara otomatis. Gunakan untuk membantu cerita: penonton bisa paham keberadaan dan arah gerak dari jauh, baru membaca wajah saat wajah itu mengubah arti adegan. Wajah mengandalkan kelopak, rongga, sisi rahang, dan bagian yang ditutupi. Warna kain atau mata boleh berbeda; mata bukan sumber cahaya. Tidak ada darah, kilatan, filter grain, atau suara yang dibuat otomatis.
+Ghosts are episode cast, never automatic. Let silhouette and direction read at distance; show a face only when it changes the scene. Lids, sockets, jaw planes, and masking carry the expression. Optional eye or cloth color is not emitted light. No automatic blood, flash, noise, or voice.
 
-## Buat hantu baru tanpa membuka renderer
-
-Di root kit:
+## Build a cast member without changing the renderer
 
     python3 main.py init --episode penjaga_sumur
     cp templates/ghost.example.json episodes/penjaga_sumur/ghost.json
@@ -12,28 +10,24 @@ Di root kit:
     python3 main.py ghost --episode penjaga_sumur --palette rimba_night --apply
     python3 main.py design --episode penjaga_sumur --character penjaga_sumur --palette rimba_day
 
-Edit blueprint sebelum mengimpor. `ghost` tanpa `--apply` memeriksa blueprint dan menulis fragmen cast serta lembar desain di `build/ghost/`; `--apply` hanya menambah ID baru ke `cast.json`. Tidak pernah mengganti tokoh yang sudah ada. Untuk revisi, hasilkan fragmen tanpa `--apply`, bandingkan, lalu ubah record yang dimaksud secara eksplisit dan jalankan `plan` ulang. Setting render bersumber dari record cast hasil impor, bukan dari blueprint yang belum diimpor. `design` membaca cast aktual; lembar dengan empat sudut dan empat ekspresi dirender oleh runtime video yang sama. Buat satu lembar untuk palet adegan, bukan hanya pencahayaan terang.
+Edit the blueprint first. Without `--apply`, `ghost` checks it then writes a fragment and sheets to `build/ghost/`. Apply adds new IDs only, never replaces cast. For revision, compare a new fragment and explicitly edit its cast record, then re-plan. Render settings come from imported cast, not an unimported blueprint. `design` uses four views and four expressions in the real renderer. Inspect in the intended palette.
 
-### Pilih bentuk, lalu buat identitas
+| Blueprint controls | Rendered effect |
+|---|---|
+| `role,name,id` | Written intent for direction and an ID for the shot. Names/roles are not burned automatically. |
+| `preset` | `pocong` wraps cloth around joined feet and a head knot. `rambut_panjang` uses hair covering the cheeks, cloth-linked arms, and a moving hem. |
+| `height,build` | 1.05–2.10 m and relative width .70–1.20; base height excludes lift. Compare in the same metric setup. |
+| `face.eyes` | `sunken` dull iris in a socket, `milky` pupil-less, or `veiled` dim under a lid. |
+| `face.brows/jaw/mouth` | `level/pinched/absent`, `oval/angular/long`, `sealed/hollow/downturned`. Subtle expression, not lip sync. Profile retains a credible chin and one face plane. |
+| `face.cover,hollows` | `open/half/narrow`, socket contrast .20–.85. Coverage can leave one eye; it intentionally limits legibility. |
+| `colors` | RGB hex: `skin` face, `shirt` main cloth, `bottom` shadow cloth, `hair_color` hair/edge, `accent` visible eyes. Test restrained colors in daylight and night. |
+| `motion,lift_m` | `still` holds XZ with no lift; `hop` only on wrapped form, .08–.23 m peak; `drift` only on long cloth, .10–.42 m base clearance with subtle breathing. |
 
-| Kontrol blueprint | Nilai yang dirender |
-| --- | --- |
-| `role`, `name`, `id` | Peran tertulis untuk mengarahkan reveal; ID dipanggil di dalam shot. Nama dan peran tidak dibakar ke film. |
-| `preset` | `pocong`: kain kafan kusam/warna sendiri, simpul kepala, badan terbungkus dan kaki rapat. `rambut_panjang`: massa rambut yang menutup pipi, lengan yang menyambung ke kain, dan hem tipis yang ikut bergerak. |
-| `height`, `build` | Tinggi 1,05–2,10 m; lebar 0,70–1,20 relatif bentuk. Hasil dibandingkan pada kamera/mark bermeter sama; tinggi tidak termasuk lift. |
-| `face.eyes` | `sunken` (iris kusam di dalam rongga), `milky` (mata tanpa pupil terang), `veiled` (garis redup di bawah kelopak). |
-| `face.brows`, `face.jaw`, `face.mouth` | `level/pinched/absent`; `oval/angular/long`; `sealed/hollow/downturned`. Bukaan mulut kecil ekspresif, bukan sinkron dialog. Lebar rahang terlihat jelas dari depan; profil mempertahankan satu bidang wajah dan bentuk dagu yang masuk akal. |
-| `face.cover`, `face.hollows` | `open/half/narrow`; kedalaman warna rongga 0,20–0,85. Penutup bisa menyisakan satu mata. Kombinasi yang tertutup sengaja membatasi keterbacaan ekspresi. |
-| `colors` | `skin` = bidang muka; `shirt` = kain utama; `bottom` = sisi gelap kain; `hair_color` = rambut/tepi; `accent` = warna mata jika tampak. Semua hex RGB. Pilih warna redup dan cek konteks malam/siang, bukan menyalakan mata atau menaikkan exposure global. |
-| `motion`, `lift_m` | `still` menjaga XZ dan tidak menerima lift; `hop` hanya untuk kain terikat, puncak 0,08–0,23 m; `drift` hanya untuk kain panjang, jarak dasar dari tanah 0,10–0,42 m dan napas naik-turun kecil. |
+Blueprint: `schemas/ghost.schema.json`; compiled cast: `rig:"apparition"` in `schemas/cast.schema.json`. Do not infer these values from gender, human NPC type or camera selection.
 
-Skema: `schemas/ghost.schema.json` untuk blueprint; hasil jadi `rig: "apparition"` di `schemas/cast.schema.json`. Tidak ada hubungan ke gender, NPC manusia, atau jenis kamera tertentu. Jangan menambah field yang tidak tercantum; kontrol artistik yang didukung memang dipakai runtime.
+## Stage in the world
 
-## Letakkan di shot, jangan tempel di layar
-
-`heading` adalah arah badan dunia yang sama dari sudut depan, profil dan belakang. `face` tetap ditulis sebagai petunjuk konsisten pada setiap key, bukan rotasi kepala; kamera dan heading menentukan sisi yang terlihat. Ganti sudut dengan kamera nyata. Pada `acting`, gunakan `idle` atau `look` ketika menetap, `haunt` selama bergerak, dan ekspresi `still`, `sorrow`, `menace`, atau `hushed` bila wajah terlihat. Pergantian ekspresi memerlukan setidaknya 0,32 s.
-
-Bagian dari `shot.actors` untuk satu lompatan:
+`heading` remains a world-body direction in front/rear/profile; `face` stays a consistent initial hint, not a head flip. Stage camera angles around the rig. Use `idle/look` at rest, `haunt` in travel and `still/sorrow/menace/hushed` where faces are shown. Allow ≥.32s between expression keys.
 
     {
       "id": "penunggu_balok",
@@ -51,14 +45,11 @@ Bagian dari `shot.actors` untuk satu lompatan:
       ]
     }
 
-- **Pocong:** satu segmen pindah dengan `ease: "smooth"` menjadi satu lompatan. Tahan XZ sebelum lepas dan setelah menyentuh; satu lompatan 0,30–0,76 s, jarak 0,065–0,56 m, maks 1,15 m/s, di bidang rata. Sisakan 0,24 s sebelum penerbangan pertama, 0,26 s sesudah yang terakhir, serta 0,34 s antara dua lompatan. Jangan beri step kaki manusia atau memaksa melewati undakan.
-- **Melayang:** path bermeter yang sama, mulus, minimal 0,24 s per gerakan dan maks 0,72 m/s; bayang tanah kecil mengisyaratkan jarak. Kain bergerak dari pangkal yang tersambung, bukan potongan terbang. Tidak perlu membuat semua hantu melayang; ganti ke `still` bila hanya menunggu.
-- **Wajah seram:** siapkan geografi dengan wide atau medium dahulu; perlihatkan badan/jejak gerak sebelum menahan close yang memuat tatapan. Pakai penutup dan bidang bayangan, bukan selalu mata menyala, kamera goyang, atau saturasi merah. Setelah reveal, beri reaksi atau kembalikan penonton ke tempat awal.
-- **Cek:** inspeksi ekspresi pada frame saat figur menghadap kamera. Cek puncak dan pendaratan, profil yang hanya punya satu mata terlihat, dan bagian belakang yang tidak pernah mengecat muka. Tonton versi decode untuk memastikan kain, warna, geografi dan skala; review bukan penilai otomatis tingkat seram.
+- **Hop:** one smooth travel segment on level ground; .30–.76s, .065–.56m, ≤1.15m/s. Hold .24s before the first takeoff, .26s after landing and .34s between hops. Do not use human stepping or force stairs.
+- **Drift:** same metric path, smooth, at least .24s per move, ≤.72m/s. A small ground shadow suggests clearance; fabric stays attached to the form. Use stillness when appropriate.
+- **Reveal:** orient in a wide/medium before a meaningful close, use occlusion and shadows instead of glowing eyes, shake or red saturation, and give the reveal a reaction or a return to geography. Inspect front, one visible eye in profile, face-free rear, takeoff, landing and decoded motion.
 
-Dukungan kamera: manual, target `direction` dan zoom optik head/chest mengikuti jangkar ghost aktual. Tubuh diurutkan dengan latar/prop dan pintu, bukan overlay di depan semua geometri. Batas sekarang: ilustrasi 2.5D dengan empat orientasi dan peralihan sudut diskret, dua bentuk tubuh; bukan mesh 3D, kepala bebas, simulasi fisika kain, jalan manusia, lipsync hantu, atau POV dari mata hantu. Shot sebelumnya yang tanpa hantu tidak berubah. VO jika dibutuhkan tetap direkam/impor di luar kit.
-
-## Contoh utuh: Batas Pelita
+Manual view, `direction` and optical zoom head/chest use actual apparition anchors. A world-layered body can pass behind props/doors. This 2.5D rig has four view families with discrete changes and two forms; no free 3D head, cloth physics, human walk, ghost lip sync or ghost-eye POV. Existing non-ghost scenes remain unchanged; VO remains an external file.
 
     python3 main.py init --episode batas_pelita
     python3 -m examples.ghost_story --episode batas_pelita
@@ -68,8 +59,4 @@ Dukungan kamera: manual, target `direction` dan zoom optik head/chest mengikuti 
     python3 main.py review --episode batas_pelita
     python3 main.py render --episode batas_pelita --proxy
 
-Tonton proxy dan pakai alur `approve → render → validate --decode` untuk master 1080×1920. Lembar pembanding `rimba_day` / `rimba_night` tidak mengubah setting episode. Contoh orisinal senyap, bukan video yang diwajibkan sebagai template cerita.
-
-
-Untuk produksi cerita bergate, ikuti [staging hantu samar dan reveal](hantu-samar-dan-reveal.md).
-Blueprint ini memilih desain dan gerak; bukan alasan untuk menampilkan wajah pada awal film.
+*Batas Pelita* is an original silent example, not a required story structure. Review day/night sheets without changing scene palette, then approve/render/validate the 1080×1920 master. In gated production use [partial-before-climax staging](hantu-samar-dan-reveal.md); a blueprint does not authorize an early full reveal.

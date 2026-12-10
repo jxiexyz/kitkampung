@@ -1,51 +1,48 @@
-# Adegan hidup: arahkan orang, bukan antrikan kata
+# Living scenes: direct people, not a queue of words
 
-Pakai `python main.py init --episode cerita_baru --living`. Ini mengaktifkan gate sinematik, [kausalitas](kausalitas-cerita.md), dan audit performa. Mode lama `init --causal` / `--cinematic` dan episode lama tetap dapat dipakai. Episode lama bisa memilih audit ini dengan menambahkan `narrative.living`; flag proyek `living_scene:true` mencegah deklarasi itu hilang tanpa peringatan.
+Use `python main.py init --episode new_story --living` for cinematic, [causality](kausalitas-cerita.md) and performance checks. Earlier `--causal`, `--cinematic`, and old episodes still work. Existing episodes can opt in with `narrative.living`; set project `living_scene:true` to require it.
 
-## Susun satu adegan, beberapa jalur
+## One scene, parallel tracks
 
-- Tulis urutan kejadian yang dijalani orang di lokasi. Mulai dan akhiri tindakan saat tokoh akan melakukannya, bukan saat satu baris subtitle mulai/habis. VO lokasi, ingatan atau asal perjalanan bisa mengiringi langkah; dialog bisa mengiringi tugas; lawan bicara boleh menoleh, menunggu, atau tetap mengerjakan sesuatu yang dituntut adegan.
-- Jaga satu jam dunia yang sama lewat cut. Pisahkan jalur kaki/badan, tatap dan masing-masing tangan, pilihan kamera, dialog/VO, dan ambience/efek. Jangan memberi dua maksud sekaligus pada tangan yang sama. Kamera boleh memberi bingkai lebar atau potong ke pendengar; gerak kamera dan angin bukan performa orang.
-- Perlakukan hening sebagai pilihan. Tahan orang saat ia mendengar, membaca respons orang lain, atau memutuskan. Jangan tambahkan idle/gesture acak agar lulus tes. Pada pengungkapan asli, [penonton mengalami dulu](voice-first-experience.md): jangan menimpa ketukan/siulan/panggilan penting dengan VO yang mengumumkannya.
-- Untuk kontinuitas, pertahankan posisi dunia dan pegangan benda dari frame terakhir ke frame pertama setelah cut. Jika waktu sengaja dilompati, jelaskan lewat `continuity_reason` dan beri penonton orientasi; jangan memakainya untuk menyembunyikan pop-in atau perpindahan tas tanpa sebab.
+Stage what people actually do before, during, and after a line. A memory or the origin of a journey can accompany walking. Dialogue can accompany work. A listener can glance, wait, or continue a meaningful task. Share one clock across cuts for body, head, each hand, camera, voices and ambience/effects. A moving camera or wind is not character performance.
 
-## Jalur yang memang mengubah gambar
+Stillness can convey listening, waiting, or a decision. Do not add random idle gestures to pass validation. In a reveal, [give the original source priority](voice-first-experience.md), not narration over a knock, whistle or voice. Match actor positions and prop grips from the last frame of one setup to the first of the next. Explain real missing time with `continuity_reason`; do not use it to hide a teleport.
 
-- Kaki/tubuh tetap memakai treatment `path`, `acting`, pijakan terrain, dan dukungan kursi yang sudah ada. Sebelum melangkah, tahan posisi. Gunakan walking pose selama marker benar-benar berpindah untuk mencegah tubuh berseluncur. Untuk mundur singkat sambil menghadapi gagang atau lawan bicara (rig ilustrasi), beri `travel:"back"` pada key `act:"walk"`; torso menghadap berlawanan dengan arah langkah, dan kaki kiri/kanan tetap mengikuti bidang tubuh. Berhenti dan gunakan turn penuh sebelum arah maju berubah besar.
-- Pada rig `illustrated`, `actor.head_keys:[{t:0,yaw:0},{t:1.4,yaw:-20,ease:"smooth"},…]` adalah jalur leher *relatif terhadap torso*. Kisaran ±32°, berjarak sekurangnya .12 detik, tidak ditumpuk dengan `acting.glance` nonnol. Hips/kaki/arah jalan tetap independen. Bed poses yang menjaga kepala netral tetap demikian.
-- `actor.gestures:[{hand:"right",start:3.11,touch:3.39,hold:3.42,end:3.54,at:[x,y,z]}]` adalah satu reach/touch/release yang diblending oleh IK ke titik dunia tetap; `hold` opsional. Gunakan `heading` dan rig ilustrasi. Tangan tidak boleh memiliki reach yang tumpang tindih atau berebut IK dengan tas/gagang. Jaga markah berada pada prop/permukaan yang terlihat; ini bukan collision solver untuk semua objek.
-- Tas, radio, gelas dan handoff tetap memakai `treatment.continuity.props`: holder, grip, dan permukaan penopang. Pintu memakai `treatment.doors`: engsel, panel, gagang, tangan, dan jalur clear. Reach tangan bukan pengganti state kedua jalur itu.
+## Rendered controls
 
-## Kontrak audit
+- Keep the existing `path`, `acting`, terrain contact and furniture support. Plant the actor before walking, and use walk while the mark travels. On an illustrated rig, `travel:"back"` on `act:"walk"` lets an actor step backward while facing the handle or speaker; each foot remains on its correct body side. Stop and use a full turn for a major change of forward direction.
+- `actor.head_keys:[{t:0,yaw:0},{t:1.4,yaw:-20,ease:"smooth"},…]` is relative to the illustrated torso. Range is ±32°; space keys at least .12s apart. Do not stack it with nonzero `acting.glance`. Hips, feet and travel remain independent; relevant bed poses keep the neck neutral.
+- `actor.gestures:[{hand:"right",start:3.11,touch:3.39,hold:3.42,end:3.54,at:[x,y,z]}]` blends a reach, optional hold, and release to a fixed world point through IK. Use explicit `heading` and illustrated rig. One wrist cannot perform overlapping reaches or compete with a door/prop constraint. Check the mark on the observed surface; this is not a universal collision solver.
+- Use `treatment.continuity.props` for holder, grip and support; use `treatment.doors` for hinge, leaf, handle, operator and clearance. A gesture does not replace either state track.
 
-`narrative.living = {tracks:[…], events:[…], holds:[…]}`. Setiap track memiliki `id, actor, lane, role, from:{shot,t}, to:{shot,t}, intent`; lane `body|head|left_hand|right_hand`, role `primary|secondary`. Track boleh melewati cut dalam scene yang sama. Pilih gerakan penting, bukan satu track untuk setiap frame. Sekunder harus berbagi waktu dengan performa utama tanpa menguasai aktor+lane yang sama. Bila keseluruhan bagian sengaja minimal dan tak punya track, gunakan `static_intent` dan tinjau alasannya.
+## Audit contract
 
-Hubungkan event ke sumber yang **sudah ada** di naskah/edit:
+`narrative.living = {tracks:[…], events:[…], holds:[…]}`. Each track includes `id,actor,lane,role,from:{shot,t},to:{shot,t},intent`. Lanes are `body|head|left_hand|right_hand`; roles are `primary|secondary`. Tracks can run across cuts inside one scene. Choose meaningful motion, not one track per frame. A secondary track overlaps primary performance but cannot own the same actor/lane. A deliberately still passage can declare `static_intent`.
 
-| Jenis | Sumber |
+| Event | Real binding |
 |---|---|
-| `cue` | ID baris asli terjadwal, termasuk subtitle timing-only sebagai rehearsal |
-| `sound` | indeks audio lokal `role:fx` |
-| `touch` | `actor,hand,at:{shot,t}` pada frame wrist reach yang benar-benar menyentuh markah |
-| `mark` | `actor,at,mark:[x,z]` (opsional radius); tubuh memang datang dari tempat lain |
-| `pickup/release` | `actor,target,at` tepat di state transition grip/rest pada track yang sama |
-| `door` | `actor,target,at` tepat di awal swing yang dioperasikan aktor |
+| `cue` | Scheduled cue ID, including timing-only captions for rehearsal |
+| `sound` | Local audio index with `role:fx` |
+| `touch` | `actor,hand,at:{shot,t}` at the actual touch frame |
+| `mark` | `actor,at,mark:[x,z]`, optionally radius; the actor must actually arrive |
+| `pickup/release` | `actor,target,at` at the grip/rest transition on the existing track |
+| `door` | `actor,target,at` at the start of a swing they operate |
 
-`after:[{event,edge:"start"|"end"}]` pada event/track mensyaratkan respons dimulai sesudah sumber (default `start`); `sync:{event,seconds}` pada event menyelaraskan misalnya saat kontak kayu dan onset efek. `holds:[{cue,actor,at:{shot,t},reason}]` mengecualikan jendela VO yang sengaja ditahan hanya jika aktornya masih terbingkai. `script-review.json.living_readthrough` membutuhkan `status,movement,continuity,holds_checked` dari template, bukan pass otomatis. Jangan memalsukan nama editor/persetujuan pengguna.
+`after:[{event,edge:"start"|"end"}]` requires the response to follow a source edge (default start). `sync:{event,seconds}` aligns real events such as wood touch and knock onset. `holds:[{cue,actor,at:{shot,t},reason}]` permits a deliberately held narrator interval when the actor is still framed. In `script-review.json.living_readthrough`, fill `status,movement,continuity,holds_checked` from the review template; do not auto-pass or fabricate user approval.
 
-Pada audit terikat, CLI memakai jam frame editing dan sampel pose dunia dari rig yang sama dengan renderer, termasuk IK tangan. Cek meliputi tumpang tindih lane, pemicu datang terlambat, walk yang meluncur dalam pose diam, lompatan posisi antar cut kontinu, pop-in di setup kamera hampir sama, dan VO dengan sedikit atau tanpa bukti gerak tujuan. Cek overlap menilai kira-kira 35% jendela VO untuk performa primer terukur atau hold yang disengaja; itu ambang pengecekan, **bukan aturan artistik atau kuota gerak**. Laporan membantu mencari masalah; bukan pengenal piksel/semantik atau pengganti lihat playback. Khususnya, batas proyeksi kepala/pinggul tidak membuktikan semua landmark terlihat melewati dinding, bahu, atau foreground; mata editor tetap perlu mengecek framing dan kontak.
+Bound checks use frame time and samples from the rendered rig, including wrist IK. They look for competing lanes, late triggers, an idle pose sliding, continuous-cut jumps, insertions into near-identical framing, and speech with too little measured main action. The working VO threshold is about 35% measured primary performance unless a hold is justified. That is a diagnostic, not an artistic quota. A head/hip projection does not prove the audience can see around walls, people or foreground props: watch the framing and contacts.
 
 ```sh
 python main.py init --episode uji_pulang --living
 python -m examples.living_home --episode uji_pulang
 python main.py narrative --episode uji_pulang --draft
-# Isi script-review.json dari build/script-review-template.json, pakai nama editor sebenarnya.
-python main.py narrative --episode uji_pulang --draft --action approve --by "Nama editor" --note "Apa yang diperiksa"
+# Turn the review template into script-review.json with an actual editor.
+python main.py narrative --episode uji_pulang --draft --action approve --by "Actual editor" --note "What was checked"
 python main.py plan --episode uji_pulang
 python main.py narrative --episode uji_pulang
 python main.py storyboard --episode uji_pulang
 python main.py render --episode uji_pulang --proxy
-# Tonton urutan shot dan suara. Lanjutkan review, approve, render, validate --decode.
+# Watch the render, then review, approve, render and validate --decode.
 ```
 
-**Contoh 29,8 detik — Sampai Sebelum Magrib.** Dua orang berjalan saat konteks “baru pulang dari kota”; Sari mendekat dan menyapa setelah tiba; genggaman tas dipindah ke peti. Sentuhan pada daun dan efek ketukan bertepatan, lalu Nini menoleh dari kain dan berbalik, berjalan, menjawab, membuka daun, dan mengambil tas. Sari serta Deni lewat sebelum daun ditutup dengan gagang. Contoh buruk `--case static` memakai kamera yang sama namun mengganti gerak pembuka dengan orang berdiri sampai VO habis; pintu dan tas tidak menghapus temuan `LIVING_STATIC_VO`. Contoh tidak mengekspor rekaman aktor: ucapan dalam rehearsal hanya subtitle; suara lokal non-voice ada pada bunyi kayu dan lapisan ambience. Gunakan rekaman asli eksternal jika ada; tidak ada engine suara atau panggilan ElevenLabs.
+**Sampai Sebelum Magrib** is a 29.8s dialogue timing rehearsal. Deni and Sari walk during context VO, reach the porch, greet, and put a bag on the chest. The knock matches actual contact. Nini stops folding, turns and responds, opens the door and takes the bag. Both visitors pass the threshold before the door closes. `--case static` holds the cast during VO while the camera moves, producing `LIVING_STATIC_VO`. Speech is captioned; only local wood effects and ambience are audible. Use external recordings for spoken performances. No voice engine or ElevenLabs call is involved. For the newer place-first example use [the opening guide](pembuka-tempat-dan-tokoh.md).

@@ -6,7 +6,7 @@ from pathlib import Path
 import wave
 import numpy as np
 
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam
 from .ground_cover_story import rect
@@ -92,7 +92,7 @@ def _sound(ep,cues):
     return result
 
 def author(ep):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('use a new episode made by main.py init')
     c,w,s,info=data()
     p=json_read(ROOT/'configs/campaign.json')

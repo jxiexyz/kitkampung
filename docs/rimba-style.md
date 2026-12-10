@@ -1,18 +1,14 @@
-# Gaya Rimba · siang dan malam di kampung berpapan
+# Rimba style: daylight and night in a timber village
 
-Ini pilihan per proyek atau per shot, **bukan mengganti Magrib/Late Dusk**. Pilih palette rimba_night atau rimba_day di project.json atau shot treatment.json. Keduanya merender set yang sama pada satu dunia metrik; pakai perpindahan palet jika waktu dalam cerita memang berubah. Tidak ada tiang judul otomatis, logo, sumber video, suara referensi, atau TTS.
+Choose `rimba_night` or `rimba_day` in project or shot. These do not replace Magrib or Late Dusk. Both use the same metric world; change palette when story time changes. There is no automatic title, logo, source video/audio, or TTS.
 
-## Yang dirender, bukan janji preset
-
-- **Malam**: langit navy ke abu-biru, bulan bulat dengan halo lembut, hutan gelap yang masih berwarna, titik pelita amber dan pendar lokal (bukan filter oranye satu frame), finishing tanpa noise digital atau matte. Bulan dikunci pada arah dan elevasi dunia sehingga tidak menempel ke crop kamera. Praktikal tetap tampak sebagai benda di siang hari, tetapi tidak berpijar.
-- **Siang**: langit biru kelabu, pekarangan oker, kanopi zaitun/hijau lebih terang, pakaian/tanah dibedakan lembut. Tidak sekadar menaikkan exposure dari malam. Lampu, tekstur kayu, bukaan, dan posisi pohon tidak berpindah karena perubahan palet.
-- **Hutan**: panel daun membulat tidak seragam, gumpalan cahaya kecil, beda warna berdasarkan jarak, dan batang berakar. Angin melenturkan bagian atas; kamera tidak ikut bergoyang. Band kabut tipis di jauh tidak membuat objek dekat menjadi salah ukuran. Gunakan beberapa rumpun berlainan tinggi, kedalaman, dan jarak daripada memasukkan terus-menerus semua daun.
-- **Karakter**: wajah bergaris dan mata masih terbaca, warna kain terpisah dari latar, kepala dan siku bergerak dengan pose yang dipilih. Bentuk baju/aksen bisa memakai dots atau parts episode-lokal seperti saku/pita; bukan menyalin kostum referensi. Lampu lokal tidak mengubah warna seluruh tubuh menjadi hitam. Gunakan aksi lama dan preset duduk/tidur yang tetap tersedia.
-- **Rumah papan**: kind stilt_house membuat deck, kolong dengan tiang, pagar/tangga, atap dan dinding berlapis papan, bukan tempelan persegi. Ruang dalam diberi lantai, plafon, sudut, dan bukaan pintu tertentu. Daun dan objek luar dibelakang dinding; tidak otomatis tampak tembus ketika menggunakan kamera interior.
-- **Kamera/edit**: wide dulu saat geografi penting, lalu potong ke profil tangga atau sudut teras yang benar-benar berbeda. Pakai OTS/reverse/dekat hanya jika informasi perlu dibedakan. Gerakkan eye/look pelan dan selektif; shot dialog boleh stabil. Tidak ada shake, roll atau pan wajib.
-- **Caption**: takarir kecil terang, kata belum aktif lebih redup jika timing diberi, label pembicara dari data; clean SRT tetap tersedia. Tidak meniru label/rubrik onscreen dari contoh.
-
-## Rumah dan lampu dalam worlds.json
+- **Night:** navy to blue-gray sky, world-oriented moon and soft halo, dark but colorful forest, amber local lamp rather than a full orange grade. No digital grain or matte. The moon's yaw/elevation is not tied to the crop. Daytime practical fixtures may remain visible without glow.
+- **Day:** clearer blue-gray sky, ocher yard and brighter olive/green canopy. It is not merely night exposure lifted. Light fixtures, wood, openings and vegetation keep their positions.
+- **Forest:** varied rounded leaf clusters, localized small accents, reduced contrast with distance and rooted trunks. Wind bends upper growth, not the camera. A subtle distant haze does not rescale actors or props.
+- **Cast:** readable face lines, clothing colored separately from background, head/elbow gestures and optional local dots/parts. Do not copy a reference costume; local lamp does not turn the actor into a black silhouette. Existing motion presets still work.
+- **Stilt house:** `stilt_house` gives deck, posts, undercroft, rail/steps, roof, walls and a defined door. Inside has floor, ceiling and corners. Outdoors remains behind wall geometry.
+- **Camera/edit:** orient with a wide when geography matters, then use a genuinely different stair or porch angle. OTS/reverse/close should convey information. Move eye/look selectively; dialogue can stay locked. No forced pan, shake, or roll.
+- **Captions:** small bright captions, subdued inactive words when timed, and optional speaker labels from data. Clean SRT remains available. Do not copy source labels.
 
     {
       "id": "rumah_papan",
@@ -25,7 +21,7 @@ Ini pilihan per proyek atau per shot, **bukan mengganti Magrib/Late Dusk**. Pili
       "stairs": {"width": 1.19, "run": 1.92, "steps": 6}
     }
 
-Dimensi = lebar, dalam, tinggi dinding dalam meter; elevation = tinggi lantai; porch = panjang teras di depan rumah. Pada yaw 0, pintu dan tangga menghadap z yang lebih kecil. Angka contoh membuat enam anak tangga yang masing-masing naik 0,165 m dan memiliki pijakan 0,32 m. Plan menolak ukuran undakan yang terlalu pendek/tinggi. Posisi dan rotasi rumah dipakai pula oleh pengecekan pintu/gerak.
+Dimensions are width/depth/wall height in meters; elevation is floor height and porch projects forward. At yaw zero stairs/door face lower z. Here each step rises .165m on a .32m tread. `plan` rejects implausible steps; checks share building position and rotation.
 
     {
       "id": "pelita_teras",
@@ -36,13 +32,9 @@ Dimensi = lebar, dalam, tinggi dinding dalam meter; elevation = tinggi lantai; p
       "radius": 2.25
     }
 
-Height relatif ke permukaan pendukung di titik yang sama. Intensity 0–1, radius meter mengatur jangkauan glow ilustratif. world.atmosphere opsional: mist 0–1, moon_yaw -180…180°, moon_elevation 3…55°, moon_strength 0–1. Gambar rumah tetap berfungsi dengan mode lama, tapi pelita/atmosfer khusus hanya pada palet Rimba.
+Height is relative to support, intensity 0–1 and radius meters for illustrative glow. Optional `world.atmosphere`: mist 0–1, moon_yaw −180…180°, moon_elevation 3…55°, moon_strength 0–1. House geometry works in legacy palettes; specific lamp/atmosphere presentation requires Rimba.
 
-## Gerak dengan pijakan
-
-Tetapkan contact: terrain dan step_m (misalnya 0.318 sesuai tread) di blok actors dalam treatment, selain path/acting biasa. Selama walk, satu kaki memegang mark dunia, kaki lain menempuh busur menuju mark baru; ketinggian pijakan dihitung dari tread aktual, bukan dari posisi gambar tangga. Panggul mengikuti permukaan yang diratakan agar badan tidak terangkat mendadak pada batas tread. Atur dua/lebih path marks dari depan tangga, melalui tengah tread, ke atas teras dan melalui bukaan jika masuk. Saat hanya menjauh/menoleh, pakai idle/look atau gestur tambahan yang punya alasan cerita. Cocokkan posisi terakhir di shot sebelumnya dan posisi awal shot berikutnya. Review menandai jalur terrain yang menembus sisi/belakang dinding. Ini bukan solver tumbukan semua anggota badan; posisi pegangan railing, dua aktor yang bertabrakan, anak tangga terlalu sempit, perubahan langkah di cut, serta detail lantai tetap dilihat ulang.
-
-## Contoh produksi
+For footing, add `contact:terrain` and `step_m` (e.g. .318 near this tread) to the actor. Walking plants one foot on real ground/steps while the other swings; hips use a smooth ground height. Mark the approach, tread centers, porch and door. At a stop use idle/look or a motivated gesture and match the next shot's world position. Review flags side/back wall crossings. Check actual stair dimensions, rails, two-cast overlap, foot phase at cuts and floor readability; this is not full limb collision.
 
     python main.py init --episode pelita
     python -m examples.rimba_story --episode pelita
@@ -51,6 +43,4 @@ Tetapkan contact: terrain dan step_m (misalnya 0.318 sesuai tread) di blok actor
     python main.py stills --episode pelita
     python main.py render --episode pelita --proxy
 
-Lanjutkan approve → render → validate --decode setelah melihat hasil. Gunakan --baseline-palette pada **episode kosong terpisah** untuk ablation palet lama dengan blocking/set baru yang sama. Tidak ada template atau episode lama yang diganti.
-
-**Batas:** renderer ilustrasi 2,5D, bukan set 3D fisik. Model stilt_house asli punya satu bukaan pintu; [rumah bilik opsional](rumah-bilik.md) mendukung jendela yang ditulis secara eksplisit. Bangunan, dudukan lampu dan bayangannya tidak melakukan ray trace, shadow-map, window aperture bebas, atau simulasi cloth. Perilaku hewan/monster, penyelarasan fonem otomatis, dan exact rig aplikasi pembuat referensi bukan bagian rilis. Sutradara tetap menentukan adegan, framing, waktu cue, dan kecocokan visual.
+After watching, approve, render and `validate --decode`. Use `--baseline-palette` on a **separate blank episode** for the same set/blocking with a legacy palette. Existing projects are not rewritten. Stock stilt has one door; [bilik](rumah-bilik.md) supports authored windows. These are 2.5D rooms and lights, not ray tracing, shadow maps, arbitrary apertures, or cloth simulation. Reference software, automatic phoneme alignment and a universal animal/monster rig are not promised. The director decides staging, timing and visual match.

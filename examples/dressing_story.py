@@ -1,7 +1,7 @@
 """Original opt-in rehearsal: the same sparse material rules, five story contexts."""
 import argparse
 from copy import deepcopy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from .demo import cam,cap,pos,person,behaviour
@@ -75,7 +75,7 @@ def shots(worlds):
     return [front,*views,woods]
 
 def author(ep,baseline=False):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('start from main.py init before authoring')
     project=json_read(ROOT/'configs/campaign.json'); project['palette']='rimba_day'
     worlds=locations(); frames=shots(worlds)

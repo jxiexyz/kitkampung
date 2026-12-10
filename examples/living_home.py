@@ -4,7 +4,7 @@ from array import array
 from math import sin,tau,radians,cos
 import wave
 from kampung import door,motion,character_art
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from kampung.world import World
@@ -375,5 +375,5 @@ def author(ep,case='good'):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True);p.add_argument('--case',choices=('good','static'),default='good')
     args=p.parse_args();ep=episode(args.episode)
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('Start with init --living on a new episode.')
+    if not untouched_story(ep):raise ValueError('Start with init --living on a new episode.')
     author(ep,args.case)

@@ -3,7 +3,7 @@ import argparse
 import math
 from copy import deepcopy
 from pathlib import Path
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from kampung import door
@@ -113,7 +113,7 @@ def editorial(day=False):
                dict(kind='actor',id='danu'),'Tubuh, lantai, dan daun terbuka terbaca.',.14,['kenal'])])
 
 def author(ep,day=False):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('start with main.py init')
     people,w,t=fixture(day)
     project=json_read(ROOT/'configs/campaign.json')

@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import unicodedata
-from . import screenplay, ghost_stage, first_experience, causality, living, opening
+from . import screenplay, ghost_stage, first_experience, causality, living, opening, scene_start
 
 CONTROL = 'narrative.json'
 REVIEW = 'script-review.json'
@@ -18,7 +18,7 @@ RULES = {
     'emotion': 'Name the scene’s before and after. Leave room to see the person react, not only to hear new information.',
     'tension': 'Check uncertainty, conflict or the deliberate absence of suspense; no generic jumps or empty cliffhangers.',
     'reveal': 'Separate audience, POV and character knowledge. Justify early reveals, withheld facts, reverse cuts and flashback entrances.',
-    'visual': 'Name the action, reaction, setting or evidence that changes the beat on screen. Remove generic B-roll.',
+    'visual': 'For each scene name what is already happening in the first visible picture and what changes; verify action, reaction, setting or evidence. Remove generic B-roll.',
     'transitions': 'Describe why the scene hands off here; orient time and place, including deliberate nonlinear transitions.',
     'payoff': 'Point to an earlier clue or choice that earns the outcome. For ambiguity specify what is actually answered.',
     'ending': 'Identify a final observable consequence or image that changes the opening’s meaning.',
@@ -35,7 +35,7 @@ def exists(ep, name):
 
 
 def enabled(ep, project):
-    return project.get('script_gate')=='cinematic' or project.get('script_causality',False) or project.get('living_scene',False) or project.get('opening_gate',False) or exists(ep,CONTROL) or exists(ep,REVIEW)
+    return project.get('script_gate')=='cinematic' or project.get('script_causality',False) or project.get('living_scene',False) or project.get('opening_gate',False) or project.get('scene_start_gate',False) or exists(ep,CONTROL) or exists(ep,REVIEW)
 
 
 def read(ep, name, required=True):
@@ -62,7 +62,7 @@ def norm(s):
     return ''.join(ch for ch in unicodedata.normalize('NFKC',s.casefold()) if ch.isalnum())
 
 
-def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, living_required=False, opening_required=False):
+def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, living_required=False, opening_required=False, scene_start_required=False):
     st=editorial
     issues=[]
     def problem(code, who, why, repair, severity='blocker'):
@@ -144,8 +144,9 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
             problem('REVEAL_HAS_NO_CHANNEL',k,f'{f} has no declared picture or performed line conveying it.','Name what this picture, dedicated FX, or character line actually conveys, or postpone disclosure.')
         if row['lead'] in ('dialogue','offscreen_dialogue','narration'):
             target={'dialogue':'onscreen','offscreen_dialogue':'offscreen','narration':'narrator'}[row['lead']]
-            if not any((lines.get(x['id'],{}).get('placement')==target or target=='offscreen' and
-                    lines.get(x['id'],{}).get('placement')=='bridged') for x in said):
+            if not any((lines.get(x['id'],{}).get('placement')==target or
+                    target=='offscreen' and lines.get(x['id'],{}).get('placement')=='bridged' or
+                    target in ('onscreen','offscreen') and lines.get(x['id'],{}).get('placement')=='over_cut') for x in said):
                 problem('VOICE_LEAD_MISSING',k,f'{row["lead"]} leads without a performed {target} cue.','Write and time a cue with the right placement, or give the moment to the visual/sound.')
         if row['lead']=='silence' and any(said):
             problem('SILENCE_HAS_DIALOGUE',k,'This supposedly silent beat has a performed line assigned.','Move the line to the previous/next beat; preserve the reaction.')
@@ -203,6 +204,9 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
         project,cast,worlds,treat,bframes,schedule=bound
         fps=project['fps']; shots={s['id']:s for s in treat['shots']}
         starts={s['id']:n for s,n in _shot_clock(treat,fps)}
+        from .coverage import speaker_face
+        from .world import World
+        voice_worlds={}
         for s in schedule:
             k=s['id'];decl=lines.get(k,{})
             appearance=[]
@@ -214,7 +218,16 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
                     at=starts[shot['id']]
                     onscreen=(span['end_frame_exclusive']>at+ghost_stage.frame(actor_stage['start'],fps)
                               and span['first_frame']<at+ghost_stage.frame(actor_stage['end'],fps))
+                if onscreen and not actor_stage and ('coverage' in shot or decl.get('placement')=='over_cut'):
+                    wid=shot['world']
+                    if wid not in voice_worlds:voice_worlds[wid]=World(worlds[wid])
+                    onscreen=speaker_face(voice_worlds[wid],shot,cast,s['speaker'],
+                                         span['first_frame'],span['end_frame_exclusive'],starts[shot['id']],fps)
                 appearance.append(onscreen)
+            if decl.get('placement')=='over_cut' and (
+                    s['channel']!='dialogue' or s['playback']!='external_vo' or len(appearance)<2 or not any(appearance) or all(appearance)):
+                problem('OVER_CUT_SPEAKER_STAGING',k,'This line needs one external take spanning a visible speaking face and at least one listener/insert view.',
+                        'Use timing.end_shot on the same actual cue and keep the subject separate from its speaker; if the source is never seen, use offscreen.')
             if decl.get('placement')=='bridged' and (
                     len(appearance)<2 or appearance[0] or not any(appearance[1:]) or s['channel']!='dialogue'):
                 problem('BRIDGED_SPEAKER_STAGING',k,'This bridged voice does not go from an unseen speaker to a later staged source.',
@@ -283,12 +296,13 @@ def analyze(ep, src, editorial, data, bound=None, *, causal_required=False, livi
     causal_proof=causality.audit(st,data,beats,scenes,bound,causal_required,problem)
     performance=living.audit(st,data,bound,living_required,problem)
     opening_proof=opening.audit(st,data,bound,opening_required,performance,problem)
+    start_proof=scene_start.audit(st,data,bound,performance,problem,required=scene_start_required)
     ghost_issues,ghost_proof=ghost_stage.audit(st,data,bound)
     issues.extend(ghost_issues)
     return dict(cut_sound=st.get('cut_sound',[]),apparition_staging=ghost_proof,status='blocked' if any(x['severity']=='blocker' for x in issues) else 'requires_editor_review',
                 basis=digest(ep,(screenplay.SOURCE,CONTROL)),language=data['language'],issues=issues,
                 scene_contract=data['scenes'],beats=data['beats'],knowledge=knowledge,
-                exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,opening=opening_proof,pacing=pacing,
+                exposure_guards=data.get('guards',[]),narration_audit=details,first_experiences=experience,causality=causal_proof,living=performance,opening=opening_proof,scene_starts=start_proof,pacing=pacing,
                 lead_counts=dict(Counter(x['lead'] for x in beats.values())),
                 readthrough=readthrough(st,performed,lines,voices),
                 criteria=RULES, scope='Authored declarations and geometric/timing checks. No automated aesthetic, performance, culture, or language verdict.')
@@ -376,7 +390,8 @@ def report_for(ep, vals=None, script=None, compiled=None):
     data=read(ep,CONTROL)
     project=vals[0] if vals else (read(ep,'project.json',False) or {})
     opening_required=project.get('opening_gate',False)
-    living_required=project.get('living_scene',False) or opening_required
+    scene_start_required=project.get('scene_start_gate',False)
+    living_required=project.get('living_scene',False) or opening_required or scene_start_required
     causal_required=project.get('script_causality',False) or living_required
     src=script if script is not None else screenplay.optional(ep)
     if src is None:
@@ -387,12 +402,12 @@ def report_for(ep, vals=None, script=None, compiled=None):
             from . import speech
             compiled=screenplay.bind(src,*vals,speech.optional(ep))
         st,_,frames,schedule,bind_warnings,_=compiled
-        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule),causal_required=causal_required,living_required=living_required,opening_required=opening_required)
+        out=analyze(ep,src,st,data,(project,cast,worlds,treat,frames,schedule),causal_required=causal_required,living_required=living_required,opening_required=opening_required,scene_start_required=scene_start_required)
         out['picture_warnings']=bind_warnings
         out['phase']='picture_bound'
     else:
         st=screenplay.inspect_story(src)
-        out=analyze(ep,src,st,data,causal_required=causal_required,living_required=living_required,opening_required=opening_required)
+        out=analyze(ep,src,st,data,causal_required=causal_required,living_required=living_required,opening_required=opening_required,scene_start_required=scene_start_required)
         out['phase']='script_draft'
     reviewed=read(ep,REVIEW,False)
     out['review_issues']=assess(reviewed,out,st)

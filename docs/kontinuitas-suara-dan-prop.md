@@ -1,12 +1,12 @@
-# Suara lewat cut, tangan tetap memegang
+# Carry the take across cuts and keep props in the same hands
 
-Pilih detail yang mengubah pengetahuan penonton. Gambar dapat bertahan pada tokoh **yang mendengar**, pindah ke sumber yang ia duga, lalu baru memberi bukti. Setelah cut, benda tetap berada di tangan yang sama sampai secara fisik diserahkan atau ditaruh. Ini adalah fitur produksi yang dapat dipakai pada cerita apa saja, bukan salinan cerita Mak Sumay.
+Let the camera stay with someone hearing a sound, cut to the source they suspect, and only then provide evidence. A prop stays with its real owner until transfer or resting contact. These tools work with any story; they are not a recreation of *Mak Sumay*.
 
-## 1. Satu take audio eksternal
+## One external sound take
 
-Simpan rekaman yang berhak dipakai di direktori `audio/` milik episode. `treatment.audio` tetap menggunakan jam episode: `file, role, start, trim, duration, gain, fade_in, fade_out`. Gunakan **satu** baris yang mengapit cut, bukan dua salinan rekaman. Nilai `start` untuk sound event baru memasukkan sampel pada 48 kHz. Mixer tidak merestart, menggandakan, melakukan TTS, atau menyintesis arah fisik suara pada cut. Lampiran asli tanpa take suara dapat diuji dengan bunyi non-voice yang benar-benar diberi label uji.
+Keep authorized media in the episode's `audio/`. `treatment.audio` uses episode-time `file,role,start,trim,duration,gain,fade_in,fade_out`. Use **one** clip row spanning the edit, not two copies. A sound event starts at a 48kHz sample. The mixer does not restart the take, create speech or simulate physical sound direction. If no speech recording exists, label any audible nonvoice test accurately.
 
-Dalam `treatment.continuity.sounds`, buat kontrak sumber/pendengar/penyingkapan. Contoh roda seret yang disangka kode rekan:
+In `treatment.continuity.sounds` describe the source, listener and reveal:
 
 ```json
 {
@@ -20,23 +20,21 @@ Dalam `treatment.continuity.sounds`, buat kontrak sumber/pendengar/penyingkapan.
     "reaction":{"shot":"tahan","t":1.47}
   }],
   "reveal":{"fact":"plat_bergetar","beat":"sumber_asli"},
-  "intent":"Mulai pada reaksi penjaga; beri ruang sebelum sumber sebenarnya muncul."
+  "intent":"Start on the guard’s reaction and leave room before revealing the actual source."
 }
 ```
 
-- `audio_cue` menunjuk indeks mulai dari 0, `across` ID shot yang **dimulai** ketika take tetap aktif. Awal, akhir, dan porsi fade harus menyisakan audio program di kedua sisi cut. Untuk event gunakan `duration` eksplisit. Preflight memeriksa file audio lokal dan apakah rentang setelah trim benar-benar cukup. Klip boleh berupa dialog/VO rekaman eksternal atau bunyi yang memajukan cerita. Tidak ada engine suara, jaringan, atau upload.
-- `source` boleh aktor, prop, atau world. Prop perlu world ID supaya dua properti senama tidak tertukar. Dugaan `as_source` bisa berbeda. Jika tokoh belum punya dugaan, hilangkan saja field tersebut. Frame reaksi harus memperlihatkan pendengar ketika audio sedang aktif dan sebelum penyingkapan; status pengetahuan tokoh tidak boleh bertentangan dengan klaim draf.
-- `reveal.fact` berasal dari screenplay dan hanya dilepas pada beat yang disebut. Target evidence harus benar-benar menunjuk sumber itu. Kesesuaian ekspresi, arah bunyi, dan apakah penonton mengenali objek tetap tugas editor. Hindari menulis nama sumber yang belum diketahui sebagai label takarir; tahap ini mengecek label internal ID yang sama, bukan semua penjelasan implisit dalam bahasa alami.
+- `audio_cue` is zero-based; `across` names the shot that **starts** during the active take. The audio including fades must leave program material on both sides. Use explicit `duration`. Preflight checks local input and playable trimmed range. Use real external dialogue/VO or a story effect, not speech generation or upload.
+- `source` can be actor, prop or world. A prop needs its world ID. The listener's optional `as_source` can differ. The evidence frame must include the listener while the audio is active and before the reveal; do not contradict their draft knowledge.
+- `reveal.fact` comes from the screenplay and is released on the named beat only. Evidence must target the actual source. Check acting, sound direction and object readability yourself. Do not name an unrevealed source in subtitles. The checker can compare IDs, not all implied natural-language spoilers.
 
-### Dialog/VO yang mulai pada satu shot dan selesai pada shot berikutnya
+To span a line across shots, add `"end_shot":"balik"` to `screenplay.cues[].timing`: `start` is local to the opening shot and `end` to the closing shot. Set `playback.kind:external_vo` and reference one take. A captioned line repeats the same clean text in each shot at the exact local interval. Use plain held text, not restarted word highlighting. Review computes reading time across the whole span; SRT can use adjacent slices.
 
-Di `screenplay.cues[].timing`, tambahkan `"end_shot":"balik"`. `start` lokal ke `shot`, `end` lokal ke `end_shot`; hasilnya satu rentang absolut. Pilih `playback.kind:external_vo` dan indeks take lokal yang sama. Untuk satu line bertakarir, tulis cuplikan takarir **teks bersih yang sama** di setiap shot yang diapitnya dengan interval persis sesuai bagian cue. Untuk lintas shot saat ini pakai teks biasa, bukan sorot kata yang mengulang dari awal setiap cut. `review` menghitung waktu membaca seluruh rentang; SRT tetap bisa tersusun dari bagian kecil yang bersebelahan.
+Use `placement:"bridged"` to begin with an unseen actual speaker and reveal them later. Use `offscreen` if never seen, `onscreen` if already visible, and `narrator` for narration. A picture cut can show a reaction without changing the real source. A cross-cut cue does not duplicate shot-local viseme rows; use manual shot-local visemes when useful. Neither the subtitle nor directions analyze the recording.
 
-Gunakan `narrative.lines[].placement: "bridged"` untuk mulai tidak memperlihatkan pembicara tetapi kemudian memperlihatkannya pada cut berikut. Seluruhnya dari luar layar tetap `offscreen`; seluruhnya sudah terlihat `onscreen`; narator tetap `narrator`. Peralihan visual boleh hanya reaksi, tanpa mengubah sumber yang sebenarnya. Satu cue cross-cut tidak mengimpor sekali lagi baris viseme **lokal pada shot**; kalau butuh lip-sync terperinci pada kamera pembicara, blokir dan beri timing dengan workflow viseme yang sudah ada. Takarir dan arahan bukan analisis otomatis isi rekaman.
+## One world prop and one grip track
 
-## 2. Satu properti dunia, satu track pegangan
-
-Gunakan satu objek `kind:"authored"` di dalam `worlds.json`; geometri dasar serta sudut yaw dari objek tetap. Dalam `treatment.continuity.props`, tentukan titik pegangan lokal `grips`, lalu jadwalkan posisi akar properti `at:[x,y,z]` dalam meter di keyframe per-shot berikut (bukan piksel layar):
+Author an `authored` object in `worlds.json` with stable geometry/yaw. In `treatment.continuity.props`, set local `grips` and world-root `at:[x,y,z]` meter keys, not screen coordinates:
 
 ```json
 {
@@ -51,25 +49,21 @@ Gunakan satu objek `kind:"authored"` di dalam `worlds.json`; geometri dasar sert
 }
 ```
 
-1. Mulai di frame pertama lokasi itu dan pakai key di frame nyata, dalam FPS episode. Untuk memindahkan status persis di cut, tulis `t=0` pada shot baru; jangan menaruh key pada waktu akhir di shot lama. Key holder tidak perlu diulang semata-mata karena kamera berganti.
-2. `rest` berarti tidak boleh meluncur. Pakai `{"kind":"ground"}` di lantai yang benar, atau bagian box tetap dari benda lain. Kit menguji kaki benda/footprint dan tinggi permukaan. Untuk mengambil atau melepaskan, posisi kunci terakhir sebelum perubahan holder wajib sama dengan posisi saat perubahan. Setelah tangan menempel, pindahkan posisi ke key selanjutnya.
-3. `holder` berarti satu aktor dan satu sisi tangan anatomis, **bukan** tangan kiri layar. Rig `illustrated` harus punya heading dunia dan badan benar-benar berada dalam jangkauan. Pergelangan pose dan grip geometri menggunakan koordinat yang sama; panjang lengan dijaga. Jendela pendek persiapan/mengendur memberi peralihan gerak tanpa memindahkan benda sebelum kontak.
-4. Serah-terima: siapkan dua grip yang berbeda pada **objek yang sama**, tahan posisi selama pergantian, dan letakkan kedua peran tangan pada frame serah. Holder lama dan holder baru bisa menyentuh selama transisi, tetapi track hanya punya satu pemilik setiap saat. Memegang dua benda dengan tangan yang sama dan membawa benda dari cut dengan aktor hilang ditolak. Di shot insert, aktor yang memegang boleh di luar bingkai tetapi harus ada di daftar cast shot dan di lokasi world yang benar.
-5. Gunakan kamera keyed atau targetkan aktor untuk benda yang ditrack; solver kamera `direction` dan zoom yang mengunci objek bergerak belum disatukan dengan sistem ini. Fokus/bukti storyboard biasa mengambil posisi benda **setelah gerak**. Putar wide, reverse, dan insert untuk memastikan tangan tidak tertutup dari sudut yang seharusnya menampilkan kontak. Ini bukan simulasi benturan, rotasi bebas, ragdoll, gripper jari individual, atau transfer antar-world. Sketsa properti berwarna dan shape tetap menjadi tanggung jawab pembuat.
-
-## Uji dengan pintu masuk produksi
+1. Start on the world's first frame. Use actual frame times at project FPS. A state change at a cut uses `t=0` in the next shot, not an end-of-shot key in the previous one. Do not repeat a holder merely because the camera changes.
+2. `rest` must not slide. Name `{"kind":"ground"}` or a fixed box part on another object. Footprint and support height are checked. A pick-up or release must use identical root positions on both sides of the holder change; move only after contact.
+3. `holder` names one actor and anatomical hand, not screen left/right. The illustrated rig needs a world heading, with the grip in reach. Wrist and geometry share a grip position and arm length is kept. Short approach/release easing must not move a prop prematurely.
+4. For handoff, use two distinct grips on the **same** object, a stationary root and both hand roles at transfer. Both may briefly touch, but there is one holder. A hand cannot hold two props. The holder needs to be staged in the correct world even when off-frame in an insert.
+5. Use a keyed camera or actor target for tracked props. Moving-prop tracking is not integrated with the direction/zoom target solver; ordinary focus/storyboard uses the moved prop location. Watch wide, reverse and insert for visible contacts. This does not simulate full collision, free rotation, individual finger grip, ragdoll or world-to-world transfers.
 
 ```sh
 python main.py init --episode uji_kontak --cinematic
 python -m examples.continuity_rehearsal --episode uji_kontak
 python main.py narrative --episode uji_kontak --draft
-# Baca, revisi dan isi review rasional; author contoh tidak memberi persetujuan.
+# Read the proof, make revisions, and record a genuine review; the example author does not approve it.
 python main.py plan --episode uji_kontak
 python main.py narrative --episode uji_kontak
 python main.py review --episode uji_kontak
 # Selesaikan sign-off naskah, storyboard dan proxy, lalu approve/render/validate --decode.
 ```
 
-Contoh **Dua Ketukan di Pos Air** memakai bunyi metal lokal untuk uji, bukan rekaman bicara atau kloning suara. Narator tidak dipakai. Periksa satu reverse pada detik 2,20 dengan sampel audio sebelum/sesudah, lihat sumber pada ~5,4, perpindahan grip pada 7,80, dan sampai lampu kembali menapak. Dalam fixture negatif, klip yang berakhir sebelum cut, dugaan bertentangan dengan pengetahuan tokoh, atau benda melayang dari permukaan memang ditolak sebelum render.
-
-Tanpa field opt-in ini perilaku lama dipertahankan. Staging hantu dan aturan samar dulu sampai klimaks tidak berubah.
+*Dua Ketukan di Pos Air* uses local metal effects, no narrator or speaking recording. Listen around the 2.20s reverse, inspect source ~5.4s, grip transfer at 7.80s and actual resting support. Negative tests reject audio ending before the cut, false listener knowledge and floating support. Omitting these fields preserves prior behavior and ghost staging.

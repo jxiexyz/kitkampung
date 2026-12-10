@@ -229,6 +229,25 @@
           "handoff": {
             "$ref": "#/$defs/note"
           },
+          "start": {
+            "type":"object","additionalProperties":false,"required":["mode","reason"],
+            "properties":{
+              "mode":{"enum":["active","encounter","stillness","place","ensemble","subjective"]},
+              "reason":{"$ref":"#/$defs/note"},
+              "work_track":{"$ref":"#/$defs/id"},
+              "approach_track":{"$ref":"#/$defs/id"},
+              "address":{"$ref":"#/$defs/id"},
+              "response_track":{"$ref":"#/$defs/id"},
+              "max_distance":{"type":"number","minimum":0.65,"maximum":3.8}
+            },
+            "oneOf":[
+              {"properties":{"mode":{"const":"encounter"}},"required":["work_track","approach_track","address"]},
+              {"properties":{"mode":{"const":"active"}},"required":["work_track"],
+                "not":{"anyOf":[{"required":["approach_track"]},{"required":["address"]},{"required":["response_track"]},{"required":["max_distance"]}]}},
+              {"properties":{"mode":{"enum":["stillness","place","ensemble","subjective"]}},
+                "not":{"anyOf":[{"required":["work_track"]},{"required":["approach_track"]},{"required":["address"]},{"required":["response_track"]},{"required":["max_distance"]}]}}
+            ]
+          },
           "perspective": {
             "type": "object",
             "properties": {
@@ -387,7 +406,7 @@
               "onscreen",
               "offscreen",
               "narrator",
-              "bridged"
+              "bridged", "over_cut"
             ]
           },
           "purpose": {

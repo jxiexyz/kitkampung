@@ -1,20 +1,20 @@
-# Kit gerak karakter sehari-hari
+# Everyday character movement
 
-Preset ini menggerakkan **sendi tubuh yang terlihat**, selain gerak lama idle/walk/look/call/point/hold. Setiap event pada acting aktif pada detik lokal shot. Angka seconds opsional hanya untuk transisi. Pose akhir ditahan sampai event berikut. Pilih face: front, rear, left, atau right; arah left/right berarti profil pada gambar. Furnitur dan sendi diproyeksikan oleh kamera yang sama; agen tidak perlu menggeser PNG tangan/kaki.
+These presets move **actual visible joints** in addition to idle/walk/look/call/point/hold. An `acting` event starts on the local shot clock. Optional `seconds` sets transition length, and the resulting pose holds until the next event. `face:front|rear|left|right` supplies a view hint; left and right are profiles. Furniture and joints share the same projection, not separate hand/foot sprites moved afterward.
 
-| Yang dibutuhkan | Rangkaian event |
+| Action | Sequence |
 |---|---|
-| Duduk | ready → sit_down → seated → stand_up → ready, target kursi/bangku yang sama. Boleh mulai dari seated jika shot dibuka saat sudah duduk. Pinggul turun dan mundur ke dudukan, badan condong untuk pindah berat, kaki tetap di pijakan. |
-| Tidur & bangun | bed_sit → lie_down → sleep → wake → get_up → ready, target dipan/kasur yang sama. bed_sit adalah duduk di tepi. Boleh mulai dari sleep jika sudah tidur sebelum cut. wake membuka mata dan mengangkat badan masih di kasur. get_up menurunkan kaki dulu, baru berdiri. Saat sleep, napas kecil menggerakkan dada tanpa menggeser pinggul/kaki. |
-| Jongkok | Tanpa target: ready → crouch_down → crouched → crouch_up → ready. Pinggul turun, lutut menekuk, sepatu menetap. |
-| Bungkuk / raih dekat tanah | Tanpa target: ready → reach_low → reach_hold → straighten → ready. Tangan meraih rendah; bukan animasi mengambil atau menempelkan barang. |
-| Kaget | startle: badan tersentak dan siku/tangan naik lalu kembali, tanpa melompat. Sisakan jeda. |
+| Sit | `ready → sit_down → seated → stand_up → ready` on one chair/bench. An already seated shot may start at `seated`. Hips lower and move back, weight transfers, feet remain supported. |
+| Sleep and rise | `bed_sit → lie_down → sleep → wake → get_up → ready` on one bed. `bed_sit` is edge sitting. Starting at `sleep` is valid after a cut. `wake` raises the body on the bed; `get_up` places the feet before standing. Subtle chest breathing does not slide hips/feet. |
+| Crouch | `ready → crouch_down → crouched → crouch_up → ready` without a target. Hips lower, knees bend, shoes stay planted. |
+| Low reach | `ready → reach_low → reach_hold → straighten → ready` without a target. This reaches low; it does not attach a prop. |
+| Startle | `startle` jolts the torso/elbows/hands and settles without a jump. Leave room to react. |
 
-## Siapkan permukaan nyata
+## Give the actor a real support surface
 
-Di worlds.json atur kind: bench, chair, atau bed. dimensions adalah [panjang/lebar sepanjang sumbu furnitur, kedalaman dari muka ke belakang, tinggi permukaan dari tanah] dalam meter. at adalah pusat furnitur di lantai. yaw memutar furnitur dalam derajat. Pada yaw 0, panjang mengikuti x dan muka menghadap z yang lebih kecil. Pilihan warna: material (kayu), cloth (kasur); head_end: negative atau positive memilih ujung bantal sepanjang sumbu panjang, default negative.
+In `worlds.json`, set `kind:bench|chair|bed`. `dimensions` are `[length_along_furniture,depth_front_to_back,surface_height]` in meters. `at` is the center on the floor. `yaw` rotates in degrees; at yaw 0 the long axis is x and the front points toward lower z. Optional colors are `material` for wood and `cloth` for a bed. `head_end:negative|positive` chooses the pillow end, default negative.
 
-Contoh bangku at: [-1.36,9.4], dimensions: [1.62,.46,.45], yaw: 0. **Pijakan tokoh berada di depan bangku, bukan pusatnya:** z = 9.4 − (.46/2 + .155) = **9.015 m**. Untuk kasur, tambahan di luar tepi .165 m. Jika yaw tidak nol, gunakan arah depan v = (sin(yaw), −cos(yaw)) di bidang x/z, kali jarak itu. Plan melaporkan koordinat mark yang harus dipakai jika salah.
+For a bench at `[-1.36,9.4]`, dimensions `[1.62,.46,.45]` and yaw 0, **the footing is in front, not at its center**: z = 9.4 − (.46/2 + .155) = **9.015 m**. The extra bed-edge allowance is .165 m. For nonzero yaw, offset along the front direction v = (sin(yaw), −cos(yaw)) on x/z. `plan` reports the required mark when it fails.
 
     {
       "id": "sari",
@@ -27,13 +27,11 @@ Contoh bangku at: [-1.36,9.4], dimensions: [1.62,.46,.45], yaw: 0. **Pijakan tok
       ]
     }
 
-- Ready tanpa target cocok untuk lantai. Ready dengan target memakai **pijakan dan arah dukungan yang sama** sebelum/sesudah transisi. Jangan tiba-tiba ganti target atau ready tanpa target saat kaki masih terkunci; buat langkah penghubung sesuai kebutuhan.
-- Selesaikan satu transisi sebelum memotong atau menambahkan event. Aksi ditambatkan ke furnitur hanya selama intervalnya; boleh berjalan ke mark sebelum mulai. Plan mencegah salah jenis furnitur, pose awal/akhir tak cocok, dudukan terlalu tinggi/kasur terlalu pendek, dan mark bergeser saat aksi.
-- Review menandai pose/tumpuan tak konsisten antar-cut pada lokasi sama jika belum dijelaskan. continuity_reason hanya untuk loncatan waktu yang diniatkan. Cek outline tokoh, garis sepatu, bantal, tepi kasur, tangan, dan oklusi pada angle yang dipakai. Tidur paling jelas dari samping atau tiga perempat, bukan end-on. Untuk kursi bersandaran, lihat apakah bentuk tubuh/tumpuan masih terbaca.
-- Rig ilustrasi 2,5D, bukan simulasi tabrakan/furnitur penuh. Bentuk dan tumpuan dihitung bersama, tetapi objek yang saling memotong mungkin perlu staging terpisah. Tidak ada pegangan prop otomatis, selimut melilit, tidur bebas menggeliat, melompat, atau VO tambahan.
-- Pose lama tetap berjalan. Preset ini digunakan per shot/aktor, bukan penggantian default. Demo tanpa trek audio agar perbedaan gerak mudah diperiksa.
-
-## Lihat contoh yang benar-benar dirender
+- Untargeted `ready` uses the floor. Targeted `ready` keeps the support mark/direction before and after transition. Do not abruptly switch supports while feet are locked; stage an intervening step.
+- Finish transitions before adding an event or cutting. Walk to the mark first; support applies during the pose interval. `plan` rejects a wrong furniture type, invalid pose endpoints, excessive seat height or a short bed, and a sliding mark.
+- Review flags inconsistent pose/support across a same-world cut. Only use `continuity_reason` for intentional elapsed time. Check silhouettes, shoes, pillows, mattress edges, hands and occlusion. Side/three-quarter sleep staging usually reads better than end-on; ensure a chair back does not hide the contact.
+- This is 2.5D illustration, not a universal collision/furniture solver. Intersecting objects may still need separate staging. There is no automatic prop grip, blanket wrapping, free rolling in bed, jumping, or generated VO.
+- Old poses remain unchanged. Select these per actor and shot. The motion demo is silent so motion can be judged independently.
 
     python main.py motion-demo --episode jeda
     python main.py plan --episode jeda
@@ -41,4 +39,4 @@ Contoh bangku at: [-1.36,9.4], dimensions: [1.62,.46,.45], yaw: 0. **Pijakan tok
     python main.py stills --episode jeda
     python main.py render --episode jeda --proxy
 
-Untuk master setelah melihat preview, lanjutkan approve → render → validate --decode dari README. examples/movement.py adalah contoh data utuh. Demo Lonceng di Pematang tidak berubah.
+After watching, follow `approve → render → validate --decode` in the README. `examples/movement.py` contains the full source example. *Lonceng di Pematang* is unchanged.

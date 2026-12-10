@@ -29,7 +29,9 @@ def build_sheet(ep,actor,pal,folder=None):
     canvas=Image.new('RGB',(1260,900),'#201e25'); pen=ImageDraw.Draw(canvas)
     font=lambda n:ImageFont.load_default(size=n)
     main='#eedcc7'; smaller='#bbb4ac'
-    pen.text((32,20),actor['name']+' · desain hantu',font=font(36),fill=main)
+    labels={'Depan':'Front','Kanan':'Right','Belakang':'Rear','Kiri':'Left',
+            'Diam':'Still','Pilu':'Sorrow','Mengancam':'Menace','Terkunci':'Hushed'}
+    pen.text((32,20),actor['name']+' · apparition design',font=font(36),fill=main)
     pen.text((35,72),f"{pal}  ·  {actor['height']:.2f} m  ·  {actor['ghost']['form']}  ·  {actor['ghost']['motion']}",font=font(20),fill=smaller)
     sections=[]
     for index, view in enumerate(VIEWS):
@@ -38,14 +40,14 @@ def build_sheet(ep,actor,pal,folder=None):
         crop.thumbnail((238,348),Image.Resampling.LANCZOS)
         x=35+index*307; y=116
         canvas.paste(crop,(x+(238-crop.width)//2,y))
-        pen.text((x+14,y+359),view[0],font=font(22),fill=main)
+        pen.text((x+14,y+359),labels[view[0]],font=font(22),fill=main)
         sections.append(dict(view=view[0],look='full',hash=hashlib.sha256(img.tobytes()).hexdigest()))
     for index,(name,expr) in enumerate((('Diam','still'),('Pilu','sorrow'),('Mengancam','menace'),('Terkunci','hushed'))):
         img=frame(actor,pal,VIEWS[0],expr)
         crop=img.crop((91,199,341,499));crop.thumbnail((238,286),Image.Resampling.LANCZOS)
         x=35+index*307;y=546
         canvas.paste(crop,(x+(238-crop.width)//2,y))
-        pen.text((x+12,y+297),name,font=font(20),fill=main)
+        pen.text((x+12,y+297),labels[name],font=font(20),fill=main)
         sections.append(dict(view='Depan',look=expr,hash=hashlib.sha256(img.tobytes()).hexdigest()))
     path=out/(actor['id']+'.jpg');canvas.save(path,quality=94,subsampling=0)
     write(out/(actor['id']+'.json'),dict(actor=actor['id'],palette=pal,height_m=actor['height'],

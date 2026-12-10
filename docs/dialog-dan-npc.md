@@ -1,13 +1,13 @@
-# Mulut tokoh saat dialog dan cara membuat NPC
+# Character mouths and reusable NPCs
 
-Fitur ini opsional. Film lama yang tidak memakai `dialogue.json` tetap memakai ekspresi asli. Semua rekaman dialog berasal dari luar kit. Tidak ada TTS, upload, transkripsi otomatis, atau analisis fonem.
+Dialogue animation is opt-in. Older films without `dialogue.json` retain their original expressions. All human recordings are external. No TTS, upload, transcription or automatic phoneme analysis is provided.
 
-## Dialog: rekaman nyata menentukan waktu, viseme menentukan gambar
+## Real recording timing; manually authored visemes
 
-1. Tulis dialog yang benar-benar diucapkan. Rekam atau siapkan audio di luar kit, lalu taruh berkas lokal di `audio/` milik episode.
-2. Masukkan cue yang sama ke `treatment.json → audio` dengan `role: "vo"` dan `start` absolut sejak awal film. Gunakan `trim` bila bagian bunyinya tidak dimulai dari detik nol berkas. Bisa mengatur gain dan fade di sana untuk mix.
-3. Pakai `dialogue.json` untuk menugaskan bagian rekaman itu ke **1 pembicara dalam 1 shot**. Isi ID tokoh yang tepat dan waktu mulai/selesai dalam shot. `audio_cue` adalah indeks 0-based dari daftar audio episode (termasuk cue non-VO di atasnya). Kalau audio melintasi cut, pecah baris berdasarkan shot dan referensikan cue audio yang sama; tidak perlu membelah file.
-4. Dengarkan rekaman dan tandai bentuk mulut utama. `visemes[].t` dihitung mulai awal **baris**, bukan awal shot atau file. Tidak perlu satu bentuk per huruf. Biarkan bentuk bertahan sejenak, tutup mulut untuk jeda, lalu periksa di video native.
+1. Write the actual words and record externally. Put the authorized file in the episode's `audio/`.
+2. Put the same take in `treatment.audio` with `role:"vo"` and absolute episode `start`. Use `trim` if the wanted audio does not start at sample zero; add gain/fades in this mix track.
+3. In `dialogue.json`, bind **one speaker in one shot** with local start/end and the real cast ID. `audio_cue` is the zero-based index in all episode audio rows, including nonvoice rows. For shot-local mouth action across an edit, use multiple rows referencing the same imported clip, not duplicate audio files.
+4. Listen and mark the main shapes. `visemes[].t` is relative to the **line**, not the shot or audio file. Do not attempt a key for every letter. Hold useful shapes and close in pauses; inspect native footage.
 
 ```json
 {
@@ -35,18 +35,18 @@ Fitur ini opsional. Film lama yang tidak memakai `dialogue.json` tetap memakai e
 }
 ```
 
-Bentuk yang benar-benar dirender: `rest` (diam), `closed` (kontak bibir), `small` (bukaan kecil), `open` (bukaan besar), `wide` (lebar), `round` (membulat), `teeth` (gigi atas ringan di shot dekat). Perubahan bentuk dilunakkan sekitar 26–61 ms tanpa menggeser kepala atau memutar badan. `strength` opsional mengatur besar bukaan. Key harus meningkat ≥32 ms, dimulai pada 0, dan semua posisi masuk durasi baris. Mouth diambil dari wajah ilustrasi pada sudut aktual, bukan label awal. Wajah belakang, terlalu kecil di frame, atau tidur tidak mendapat mulut bicara. Pendengar tidak ikut komat-kamit.
+Rendered shapes: `rest`, `closed`, `small`, `open`, `wide`, `round`, and `teeth` (subtle upper teeth for close staging). Shape changes ease over roughly 26–61ms without moving the head or torso. Optional `strength` scales opening. Keys start at zero, advance at least 32ms, and fit inside the line. The mouth follows the illustrated face at its actual angle; rear, tiny, sleeping and listening faces do not speak.
 
-Audio lokal hanya dipakai sebagai **gate senyap** dari rekaman yang sama (FFmpeg + envelope RMS; ambang default -46 dBFS terhadap berkas sumber sebelum mix, bisa diubah via `silence_db` dari -65 sampai -24). Gate menutup bentuk saat input pelan/senyap, tetapi tidak mengetahui kata atau fonem. Untuk bisikan, pilih ambang dengan mendengarkan, jangan memperpanjang viseme dengan menebak huruf. Suara bocor atau noise konstan di rekaman dapat melewati gate; gunakan file VO terpisah dari musik/ambience. `review` menandai bagian yang kebanyakan senyap, pembicara kecil/rear/keluar frame, dan memberi hitungan sampel. Berhasil render bukan sertifikat lip-sync atau occlusion; lihat dan dengarkan hasil.
+A local FFmpeg/RMS silence gate reads the **same** take. Default is −46 dBFS on the source before mix, customizable via `silence_db` from −65 to −24. It closes quiet shapes and does not detect words. Audition a whisper instead of guessing longer keys. Leakage or noise can open the gate; use a separate dry VO recording. Review flags mostly silent footage and small/rear/off-frame speakers and counts samples. Render success is not a lip-sync or occlusion certificate.
 
-- `source: "timing_only"` menyajikan latihan senyap tanpa VO. Hilangkan `audio_cue` dan labeli hasil sebagai latihan. Caption yang ada tidak pernah memicu bentuk mulut.
-- `visibility: "offscreen"` boleh merujuk tokoh yang tidak ada di angle, dengan `visemes: []`. Audio tetap diputar dari mix episode biasa; jangan menggerakkan bibir tokoh yang kelihatan.
-- Obrolan tumpang tindih bukan default. Bila memang sengaja, kedua baris harus `allow_crosstalk: true`, punya pembicara berbeda dan untuk VO gunakan cue terpisah. Dua baris bersamaan untuk satu tokoh ditolak.
-- Cek dialog natural ketika diputar, termasuk jeda menjelang/meninggalkan cut. Benda yang menutupi wajah dan penilaian konteks tetap diverifikasi editor.
+- `source:"timing_only"`: no `audio_cue`; label the result a silent VO rehearsal. Captions do not generate mouth shapes.
+- `visibility:"offscreen"`: a real speaker absent from the angle, with `visemes:[]`. The mix stays present without changing the visible actor's mouth.
+- Overlap is not the default. Explicitly set both lines' `allow_crosstalk:true`, with different actors and separate voice cues. One actor cannot have two simultaneous lines.
+- Listen through edits and pauses. Eyeline, obstructions and appropriate conversational delivery need an editor.
 
-## NPC yang bisa dibuat agen lain
+## Episode-local NPCs
 
-Gunakan `npc.json` per episode. Tetapkan fungsi naratif, ukuran tubuh (meter), bentuk wajah, rambut, warna kulit, outfit/pola, dan sedikit pembeda yang masuk akal untuk konteks. Tidak ada daftar tokoh bawaan wajib dan tidak ada pengaitan warna kulit/rambut/usia dengan pekerjaan, gender, moral, atau status. Nama serta peran tidak mengubah gerak atau menentukan tampilan secara tersirat.
+In `npc.json`, specify role, metric body scale, face, hair, skin, costume/pattern and a few relevant distinction cues. There is no required roster. The tool does not infer gender, morality, age, jobs or status from names, hair or skin.
 
 ```json
 {
@@ -70,18 +70,16 @@ Gunakan `npc.json` per episode. Tetapkan fungsi naratif, ukuran tubuh (meter), b
 }
 ```
 
-Pilihan aktual di `schemas/npc.schema.json` dan `configs/npc-presets.json`. Tahap `remaja`, `dewasa`, `sepuh` punya ukuran dasar dan detail wajah ringan; bukan rig bayi/anak kecil atau model anatomi khusus. `build_value` mengganti ukuran build bila perlu. Warna pakaian, kulit, sepatu dan rambut bisa ditulis eksplisit. Riasan/aksesori bentuk baru yang sudah didukung tetap bisa ditambah lewat kontrak `cast.json → parts`; lihat [Panduan karakter](character-design.md). Rambut `short_part` dan `short_wave`, rahang `square`, dan alis `straight` adalah opsi ilustrasi yang dapat dipilih terpisah untuk siapa pun. Jangan menebak tampilan dari nama atau peran. Pakaian/anggota tubuh dengan siluet baru di luar opsi yang ada bisa butuh art rig tambahan, tidak otomatis dari label outfit.
+Use `schemas/npc.schema.json` and `configs/npc-presets.json`. The stable stage IDs `remaja`, `dewasa` and `sepuh` mean teen, adult and older adult, with lightweight scale/detail variation rather than baby/child anatomy. Optional `build_value` overrides build. Clothing, skin, shoes and hair can explicitly set color. Use `cast.json → parts` for supported accents; see [character design](character-design.md). `short_part`, `short_wave`, `square` jaw and `straight` brows are independently selectable for anyone. New clothing/body silhouettes outside the rig options may require new art/code.
 
 ```sh
 python main.py npc --episode cerita --blueprint npc.json
-# Tinjau build/npc/roster.jpg dan build/npc/turnarounds/ sebelum menambah pemain.
+# Review build/npc/roster.jpg and build/npc/turnarounds/ before adding performers.
 python main.py npc --episode cerita --blueprint npc.json --apply
 python main.py design --episode cerita --character sani
 ```
 
-Default hanya membuat `build/npc/cast-fragment.json`, roster skala sama, turnaround, dan catatan peran. `--apply` menambah baris baru, menolak ID yang sudah ada, dan tidak mengganti tokoh mana pun. Pemain yang sudah ditambah adalah baris cast standar, dapat dipakai di episode yang sama atau disalin atas keputusan pembuat. Pilih ID mereka di `treatment.json`; taruh marka kaki, heading dan blocking seperti tokoh lain. Revisi siluet, pose, interaksi, aksesori dan tone pada lembar dan shot sebelum produksi. Membuat draf roster tidak mengubah proyek; mengubah cast lewat `--apply` atau menyunting `dialogue.json` membuat plan/review sebelumnya kedaluwarsa.
-
-## Contoh yang dapat dijalankan
+The default writes `build/npc/cast-fragment.json`, a same-scale roster, turnarounds and role notes. `--apply` adds new IDs only and refuses duplicates; it does not replace anyone. An imported row is normal cast data: use it by ID in treatment, stage foot marks and world heading, then inspect pose/interaction/finishing in a real shot. Draft sheets do not change the project; applying cast changes or editing `dialogue.json` invalidates prior plan/review.
 
 ```sh
 python main.py init --episode pelita_dialog
@@ -91,9 +89,9 @@ python main.py plan --episode pelita_dialog
 python main.py review --episode pelita_dialog
 python main.py stills --episode pelita_dialog
 python main.py render --episode pelita_dialog --proxy
-python main.py approve --episode pelita_dialog --by "Nama reviewer" --note "Latihan timing senyap; cek mulut dan reaksi kedua tokoh."
+python main.py approve --episode pelita_dialog --by "Actual reviewer" --note "Latihan timing senyap; cek mulut dan reaksi kedua tokoh."
 python main.py render --episode pelita_dialog
 python main.py validate --episode pelita_dialog --decode
 ```
 
-Contoh membuat Raka (pemuda pemeran utama yang membuka dialog), Bu Ranti (lawan bicara), serta Iwan (contoh NPC pria yang disimpan di roster). Hasilnya video 9:16 tanpa rekaman suara, tetapi timing viseme, jeda dan pergantian pembicara dapat ditinjau.
+The runnable sample has Raka opening dialogue, Bu Ranti responding, and Iwan as a roster NPC. It renders 9:16 without a spoken recording; the visual shape timing, pauses, and speaker changes can still be inspected.

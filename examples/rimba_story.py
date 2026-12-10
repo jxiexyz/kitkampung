@@ -1,6 +1,6 @@
 """Original safe exterior/interior/daylight demonstration for the new Rimba look."""
 import argparse
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam,pos,behaviour,person,cap
 
@@ -92,7 +92,7 @@ def shots(new=True):
             continuity_reason='Cut malam ke pagi melewatkan perjalanan turun ke halaman.')
     ]
 def author(ep,new=True):
-    if not ep.is_dir() or (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not ep.is_dir() or not untouched_story(ep):
         raise ValueError("use a fresh episode made with main.py init")
     project=json_read(ROOT/'configs/campaign.json')
     project['palette']='rimba_night' if new else 'magrib'

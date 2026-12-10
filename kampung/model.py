@@ -23,6 +23,15 @@ def write(path, value):
     path=Path(path); path.parent.mkdir(exist_ok=True,parents=True)
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding='utf-8')
 
+def untouched_story(ep):
+    """Do not overwrite authored work; recognize the previous blank starter as well."""
+    try:
+        draft=(ep/'story.md').read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return False
+    legacy='# Ganti dengan cerita asli\n\nTulis dulu tempat, tujuan tokoh, perubahan dan petunjuk visual.\n'
+    return draft in (legacy,(ROOT/'templates/empty/story.md').read_text(encoding='utf-8'))
+
 def episode(id, root=ROOT):
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,48}",id):raise ValueError("invalid episode ID")
     parent=Path(root)/"episodes"; path=parent/id
@@ -110,6 +119,9 @@ def load(ep):
         location=worlds[w]
         objects=ids(location.get('objects',[]),'objects')
         aitems=ids(s['actors'],s['id'])
+        if 'coverage' in s:
+            from .coverage import check as check_coverage
+            check_coverage(s,objects)
         if s.get('focus') and s['focus'] not in {*aitems,*objects}:raise ValueError(f"{s['id']}: focus ID not visible in world/cast")
         if s.get('focus_part'):
             ob=objects.get(s.get('focus'),{})
@@ -155,12 +167,20 @@ def load(ep):
             director.verify(s,facing_worlds[w],cast,project['fps'],zoom_elapsed)
         zoom_elapsed+=round(d*project['fps'])/project['fps']
         if s.get('title_overlay'):
-            from .captions import title_lines,title_font
-            row=s['title_overlay'];style=row.get('style','plain');words=title_lines(row['text'],1080,style)
-            face=title_font(round(1080*.078),style)
+            from .captions import title_lines,title_font,title_size,title_subtitle_lines,title_subtitle_font
+            row=s['title_overlay'];style=row.get('style','plain');size=row.get('size','classic')
+            if size=='large' and style!='horror':
+                raise ValueError(f"{s['id']}: large title size is reserved for the horror layout")
+            words=title_lines(row['text'],1080,style,size)
+            face=title_font(title_size(1080,size),style)
             if (not 0<=row['start']<row['end']<=d+1e-8 or row['end']-row['start']<.58
                 or len(words)>2 or not words or any(face.getlength(x)>1080*.78 for x in words)):
                 raise ValueError(f"{s['id']}: choose a short, readable title overlay inside the visible shot time")
+            if row.get('subtitle'):
+                lines=title_subtitle_lines(row['subtitle'],1080)
+                sub=title_subtitle_font(1080)
+                if not 1<=len(lines)<=2 or any(sub.getlength(x)>.69*1080 for x in lines):
+                    raise ValueError(f"{s['id']}: choose a short, readable title subtitle (one or two lines)")
             if s['type']=='black':raise ValueError(f"{s['id']}: title_overlay belongs over an actual picture")
         prev=0.
         for cap in s.get('captions',[]):

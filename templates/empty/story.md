@@ -1,3 +1,3 @@
-# Ganti dengan cerita asli
+# Replace this with an original story
 
-Tulis dulu tempat, tujuan tokoh, perubahan dan petunjuk visual.
+Start with the place, what the characters want, what changes, and the visual clues.

@@ -1,34 +1,26 @@
-# Tanah kampung, daun pintu, dan gerak gagang
+# Packed earth, hinged doors, and handle contact
 
-Ini bagian fondasi KitKampung, **bukan efek yang otomatis dipasang di setiap cerita**.
-Episode lama tetap mengecat dengan warna tanah asal dan pintu lama. Gunakan fitur
-ini jika pijakan, masuknya tokoh, atau keadaan pintu punya arti dalam adegan.
+These are opt-in features for physical footing, an entrance or a door state that matters. Older episodes retain their original soil and doors.
 
-## Tanah cokelat, tidak burik
+## Warm earth without screen grain
 
-Di objek lokasi `worlds.json`:
+Add to the world in `worlds.json`:
+
 ```json
 "earth_material": {
   "color": "#9d754f", "damp": 0.16, "contrast": 0.68, "scale": 1.10, "seed": 226
 }
 ```
-- `color` ialah warna dasar tanah, bukan grade kamera. Bawaan cokelat hangat.
-  Bekerja pada bidang tanah dan `yard` yang sudah ada, bukan langit, interior,
-  sawah/air, tanaman, atau blok warna buatan sendiri. Gunakan `yard` kalau
-  karakter harus menapak pada permukaan berkontur.
-- `damp` 0–1 meredupkan tanah basah secara ilustratif; tidak menambah pantulan
-  film, hujan, atau efek partikel. Warna senja/malam dari preset masih berlaku.
-- `scale` 0,65–2,5 mengatur ukuran variasi dalam meter; nilai lebih besar
-  memberi perubahan lebih luas. `contrast` 0–0,85 mengatur besarnya variasi.
-  `contrast: 0` mempertahankan warna material, tanpa pola. `seed` memilih tata
-  pola yang stabil: jangan mengganti per cut. Kerjakan bentuk dulu, jangan
-  menaikkan kontras atau membuat pola halus untuk mengisi layar.
-- **Tekan detail** di latar jauh. Pola berada di X/Z tanah dan mengikuti
-  proyeksi segitiga halaman; bukan grain atau layer transparan yang menempel ke HP.
 
-## Pintu rumah harus punya daun, engsel, dan gagang
+- `color` is soil material, not a camera grade; the default is warm brown. It affects existing ground and `yard`, not sky, interiors, rice/water, plants or custom scenery cards. Use `yard` for contoured footing.
+- `damp:0–1` gives illustrative darker damp soil, not reflections, rain or particle effects. Dusk/night palettes still apply.
+- `scale:.65–2.5` sets variation in meters; wider patterns use larger values. `contrast:0–.85` sets pattern strength; zero retains material color without variation. Keep `seed` stable across cuts. Start with shape; do not use contrast or tiny detail as filler.
+- The pattern follows world X/Z and yard triangles, not an image overlay. Reduce detail at distance.
 
-Pada objek `timber_house`, di dalam `timber`:
+## Door geometry and initial state
+
+Within `timber` on a `timber_house`:
+
 ```json
 "door": "open",
 "door_width": 1.20,
@@ -38,27 +30,17 @@ Pada objek `timber_house`, di dalam `timber`:
   "handle_height": 1.087, "color": "#936944"
 }
 ```
-`door: "open"` adalah **bukaan arsitekturnya**, bukan keadaan daun berengsel;
-`hinge.initial` menentukan sudut daun pada frame pertama (0 tertutup).
-Abaikan `door` bila Anda memakai `hinge` atau biarkan nilainya `"open"`.
-`side` dilihat dari luar (kiri/kanan), `swing` ke dalam/luar, sudut 0–98°.
-Gunakan meter dari lantai yang sama untuk tinggi gagang. Pintu rana tertutup
-lama masih tersedia tanpa `hinge`, tetapi tidak bergerak.
 
-Pastikan jarak gagang dari tepi set dan tiang teras. Cek dua sudutnya: dari
-luar daun harus menutup bukaan, dari dalam daun yang sudah terbuka tidak
-boleh kembali menempel ke rangka. Kit ini memakai panel volume, bukan overlay
-bergeser. Daun pintu tertutup juga mengurangi masuknya cahaya dari pintu
-(tidak memadamkan cahaya dari jendela lain).
+`door:"open"` describes the architectural opening, not hinge angle. Omit it or leave it open with `hinge`; `hinge.initial:0` starts with a closed leaf. `side` is left/right viewed from outside, `swing` inward/outward, and angles span 0–98°. Handle height is measured above the same floor. The old closed shutter remains available without hinges and does not move.
 
-## Tangan menggerakkan pintu, bukan berpura-pura
+Keep the handle clear of posts and set edges. From outside the closed leaf fills the opening; from inside the opened leaf stays open across a cut. It is a volume, not a sliding overlay. Closing reduces the doorway's light without extinguishing other windows.
 
-Aktor harus memakai rig `illustrated`, `contact: "terrain"`, dan memiliki
-`heading` dunia. Tulis geraknya dahulu: mendekat, berhenti di sisi gagang,
-menjangkau, dorong/tarik sambil mengikuti busur, lepas, baru maju ketika
-jalurnya longgar. Cek arah tubuh; jangan menoleh 180° untuk mengejar sudut kamera.
+## A real hand operates the handle
 
-Di `treatment.json`:
+Use illustrated rig, `contact:"terrain"` and world `heading`. Block approach, stop on the handle side, reach, follow the push/pull arc, release, then pass when the route clears. Do not flip a head or rotate an actor just to follow a camera label.
+
+In `treatment.json`:
+
 ```json
 "doors": [{
   "world": "beranda_ulin", "building": "rumah_ulin",
@@ -70,25 +52,11 @@ Di `treatment.json`:
   }]
 }]
 ```
-- Gunakan angka frame lokal yang sungguh dirender (contoh 21/30, 86/30),
-  bukan timestamp setelah shot habis. Referensi dapat melewati cut, tetapi
-  tidak melewati lokasi lain, dan operator tetap hadir selama memegang.
-- `by.face` memilih sisi fisik gagang saat daun tertutup; `by.hand` adalah
-  tangan aktor, bukan sisi gambar. Kit mengarahkan lengan menggenggam ujung
-  gagang, menekannya sedikit, mengikuti daun, lalu melepas dengan transisi.
-  Gunakan path aktor untuk pijakan dan gerak pinggul sendiri.
-- Untuk menutup, tulis action berikut dengan `angle: 0` dan penempatan aktor
-  yang memang dapat meraih dari sisi tersebut. Untuk gerakan yang memang
-  tanpa operator manusia (misalnya ada penyebab offscreen), hilangkan `by`:
-  tetap tulis timing, arah, dan alasan. Jangan melakukan itu untuk adegan
-  yang seharusnya memperlihatkan tangan membuka pintu.
-- `plan` memblokir daun yang ditembus kaki/badan, kamera beririsan dengan
-  daun, operator tidak hadir, tangan dobel dengan prop, pose di luar jangkauan,
-  lengan menembus daun, dan waktu aksi tidak valid. Tinjau 3 hal di playback:
-  jari/pegangan terbaca dari sudut itu, badan tidak tertutup tanpa sengaja,
-  dan ide ceritanya tetap dipahami tanpa label.
 
-## Uji dari CLI
+- Use rendered local frame times such as 21/30 and 86/30, not the previous shot's end. A swing may cross cuts within a world; keep the operator present while holding it.
+- `by.face` is the physical handle side when closed; `by.hand` is the anatomical hand. The rig reaches, depresses, follows and releases the lever. Keep the body's path and foot placement authored.
+- Close with a following action at `angle:0` and a reachable pose from the correct side. An intentionally nonhuman or offscreen operation may omit `by`; still author timing, direction and reason. Do not omit it when visible contact matters.
+- `plan` blocks leaf crossings, camera intersections, absent operators, a hand assigned another prop, unreachable handles, an arm through the leaf and invalid timing. Watch grip readability, accidental body occlusion and whether the action reads without text.
 
 ```sh
 python main.py init --episode beranda_pintu
@@ -97,19 +65,12 @@ python main.py plan --episode beranda_pintu
 python main.py review --episode beranda_pintu
 python main.py storyboard --episode beranda_pintu
 python main.py render --episode beranda_pintu --proxy
-# Review proxy 9:16 terlebih dahulu, baru tandatangani rencana yang sama.
+# Review the 9:16 proxy before signing off on that same plan.
 python main.py approve --episode beranda_pintu --by "Nama peninjau aktual" --note "Pegangan, daun, pijakan, dan sudut kamera sudah dilihat."
 python main.py render --episode beranda_pintu
 python main.py validate --episode beranda_pintu --decode
 ```
-Buat episode baru dan pakai `--day` untuk konfigurasi lain: engsel kanan,
-bukanya keluar, menutup ke rangka, tanah lebih lembap. Ini uji satu shot;
-gunakan `stills` alih-alih `storyboard` untuk proof siang yang tidak punya
-brief editorial. Kedua video tanpa VO/sintesis dan tanpa title bawaan.
 
-**Batas:** saat ini satu daun di bukaan depan per rumah kayu (bukan pintu
-geser/dua daun/jendela otomatis/pintu custom di rumah bilik). Ini ilustrasi
-berperspektif dengan IK pergelangan dan radius tabrakan, bukan simulasi dinamika,
-grip jari, seluruh tulang, pintu mengunci, bayangan optis penuh, atau z-buffer
-universal. Pintu tidak memindahkan aktor dengan sendirinya. Periksa di render
-sudut ekstrem, dan jangan pasang jalur kamera yang menembus daun bergerak.
+Use a new episode with `--day` for a right-hand outward hinge that closes and damper ground. The one-shot daylight proof uses `stills` rather than storyboard because it has no editorial brief. Neither example uses VO/TTS or a default title.
+
+The current support is one front leaf per timber house, not sliding/double leaves, automatic windows or a custom bilik door. Wrist IK and conservative collisions are not rigid-body physics, finger grip, full skeletal collisions, locking, full optical shadows or a universal Z-buffer. Doors do not move cast automatically. Inspect extreme angles and keep the camera clear of the moving leaf.

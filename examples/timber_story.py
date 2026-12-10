@@ -1,7 +1,7 @@
 """Original silent practice scene and a separately authored daytime carpentry set."""
 import argparse
 from copy import deepcopy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from .demo import cam,pos,behaviour,person
@@ -162,7 +162,7 @@ def editorial(day):
                 ending_image='Lantai papan menyambung dari ambang yang sama.',beats=beats)
 
 def author(ep,day=False,old=False):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('start with main.py init')
     data=fixture(day)
     if old:data=baseline(data)

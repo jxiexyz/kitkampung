@@ -4,7 +4,7 @@ from math import sin,tau
 import struct
 import wave
 
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam,cap,pos,behaviour
 from .screenplay_stories import card,cast,stand,beat,brief,take
@@ -140,5 +140,5 @@ def author(ep,bad=None):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True);p.add_argument('--bad',choices=BAD)
     a=p.parse_args();ep=episode(a.episode)
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('start with a fresh episode created by main.py init')
+    if not untouched_story(ep):raise ValueError('start with a fresh episode created by main.py init')
     author(ep,a.bad)

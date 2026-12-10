@@ -55,8 +55,10 @@ def build(ep,actor,palette,compare=False,folder=None):
     sheet=Image.new('RGB',(w,118+n*rh),'#201c25');pen=ImageDraw.Draw(sheet)
     # Built-in font keeps the default design command independent of system fonts.
     font=lambda size:ImageFont.load_default(size=size)
-    pen.text((27,14),actor['name']+' · lembar karakter',font=font(40),fill='#ffe8cf')
-    pen.text((29,67),'Crop inspeksi dikunci per pose · renderer, set, kamera, dan tinggi tokoh sama untuk tiap pasangan',font=font(22),fill='#d5b8a3')
+    labels={'Depan':'Front','Kanan':'Right','Belakang':'Rear','Kiri':'Left','Langkah':'Walk',
+            'Menunjuk':'Point','Duduk':'Seated','Rebah':'Reclined'}
+    pen.text((27,14),actor['name']+' · character sheet',font=font(40),fill='#ffe8cf')
+    pen.text((29,67),'Fixed inspection crop per pose · same renderer, set, camera, and actor height for each comparison',font=font(22),fill='#d5b8a3')
     cells=[]
     for block,g in enumerate(codes):
         for i,row in enumerate(views()+POSES):
@@ -71,7 +73,7 @@ def build(ep,actor,palette,compare=False,folder=None):
             img.paste(crop,((239-crop.width)//2,(348-crop.height)//2))
             sheet.paste(img,(x,y))
             pen.rectangle((x,y,x+img.width,y+img.height),outline='#746278',width=1)
-            pen.text((x,y+361),row[0],font=font(22),fill='#ffe8cf')
+            pen.text((x,y+361),labels[row[0]],font=font(22),fill='#ffe8cf')
             pen.text((x,y+392),g.get('rig','legacy')+' · '+row[1]+' · '+action,font=font(15),fill='#d5b8a3')
             cells.append(dict(rig=g.get('rig','legacy'),face=row[1],action=action,time=row[-1],
                                   proof_sha256=hashlib.sha256(img.tobytes()).hexdigest()))

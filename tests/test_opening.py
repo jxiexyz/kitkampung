@@ -129,6 +129,7 @@ class OpeningHandoff(unittest.TestCase):
         out=ep/'opening.srt'
         srt(out,dict(timeline=[dict(start=0.,end=2.30)]),t['shots'][:1])
         self.assertNotIn('Jalan Pulang',out.read_text())
+        self.assertNotIn('Sebelum Magrib',out.read_text())
         self.assertIn('pelita',out.read_text())
 
     def test_composed_locked_place_view_needs_no_overlay_or_camera_move(self):
@@ -164,7 +165,7 @@ class OpeningHandoff(unittest.TestCase):
         renderer=Renderer(p,c,w,treatment=t)
         shot=t['shots'][0]
         self.assertEqual(shot['title_overlay']['style'],'horror')
-        plain={**shot,'title_overlay':{**shot['title_overlay'],'style':'plain'}}
+        plain={**shot,'title_overlay':{**shot['title_overlay'],'style':'plain','size':'classic'}}
         a,b=[renderer.frame(s,1.10,1.10,(450,800)) for s in (shot,plain)]
         self.assertNotEqual(a.crop((50,210,400,380)).tobytes(),b.crop((50,210,400,380)).tobytes())
         self.assertEqual(a.crop((0,570,450,765)).tobytes(),b.crop((0,570,450,765)).tobytes())
@@ -172,3 +173,40 @@ class OpeningHandoff(unittest.TestCase):
         proof=narrative.report_for(ep,(p,c,w,t))['opening']
         self.assertEqual(proof['entry']['first_frame'],69)
         self.assertEqual(proof['entry']['first_vo_frame'],69)
+
+    def test_prominent_title_and_tagline_have_distinct_safe_rendered_bounds(self):
+        from PIL import Image,ImageChops
+        from kampung.captions import paint_title
+        args=dict(text='Jalan Pulang',start=.14,end=2.24,style='horror')
+        old=dict(args,color='#c95a49'); big=dict(args,size='large')
+        tagged=dict(big,subtitle='Sebelum Magrib')
+        base=Image.new('RGB',(360,640),'#302030')
+        def paint(row,t=1.2):
+            img=base.copy();paint_title(img,row,t);return img
+        legacy,large,new=[paint(x) for x in (old,big,tagged)]
+        old_box=ImageChops.difference(legacy,base).getbbox()
+        big_box=ImageChops.difference(large,base).getbbox()
+        tag_box=ImageChops.difference(large,new).getbbox()
+        self.assertGreater(big_box[2]-big_box[0],1.4*(old_box[2]-old_box[0]))
+        self.assertIn((239,54,57),set(large.getdata()))
+        self.assertIn((247,226,207),set(new.getdata()))
+        self.assertGreater(tag_box[1],big_box[3])
+        self.assertLessEqual(tag_box[3],.56*base.height)
+        self.assertGreaterEqual(tag_box[0],.14*base.width)
+        self.assertLessEqual(tag_box[2],.86*base.width)
+        self.assertEqual(paint(tagged,2.30).tobytes(),base.tobytes())
+        self.assertEqual(paint(tagged,.13).tobytes(),base.tobytes())
+
+    def test_plan_rejects_a_tagline_token_that_overflows(self):
+        ep=self.build()
+        self.edit(ep,'treatment',lambda t:t['shots'][0]['title_overlay'].update(subtitle='W'*56))
+        rc,log=self.command(ep,'plan')
+        self.assertEqual(rc,2,log)
+        self.assertIn('short, readable title subtitle',log)
+
+    def test_legacy_title_still_passes_without_new_fields(self):
+        ep=self.build()
+        self.edit(ep,'treatment',lambda t:t['shots'][0].update(
+            title_overlay=dict(text='Jalan Pulang',start=.14,end=2.24,style='plain')))
+        rc,log=self.command(ep,'plan')
+        self.assertEqual(rc,0,log)

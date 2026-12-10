@@ -66,24 +66,49 @@ def title_font(px,style='plain'):
     try:return ImageFont.truetype('DejaVuSerif-Bold.ttf',px)
     except OSError:return font(px)
 
-def title_lines(text,w,style='plain'):
-    f=title_font(round(w*.078),style)
+def title_size(w,size='classic'):
+    return round(w*(.121 if size=='large' else .078))
+
+def title_lines(text,w,style='plain',size='classic'):
+    f=title_font(title_size(w,size),style)
     return [' '.join(v[1] for v in line) for line in token_lines(enumerate(text.split()),f.getlength,w*.78)]
+
+def title_subtitle_font(w):
+    return font(round(w*.038))
+
+def title_subtitle_lines(text,w):
+    f=title_subtitle_font(w)
+    return [' '.join(v[1] for v in line) for line in token_lines(enumerate(text.split()),f.getlength,w*.69)]
 
 def paint_title(img,row,t):
     # Optional authored overlay, not a title card or a speech caption/SRT item.
     if not row or not row['start']<=t<row['end']:return
     from PIL import Image,ImageColor
-    w,h=img.size;style=row.get('style','plain')
-    f=title_font(round(w*.078),style);lines=title_lines(row['text'],w,style)
+    w,h=img.size;style=row.get('style','plain');size=row.get('size','classic')
+    large=size=='large'
+    f=title_font(title_size(w,size),style);lines=title_lines(row['text'],w,style,size)
     fade=min(.22,(row['end']-row['start'])/3)
     o=round(255*min(1.,(t-row['start'])/fade,(row['end']-t)/fade))
     if o<=0:return
     strip=Image.new('RGBA',img.size);d=ImageDraw.Draw(strip);y=.37*h
-    fill=(*ImageColor.getrgb(row.get('color','#c55245')),o)
+    fill=(*ImageColor.getrgb(row.get('color','#ef3639' if large else '#c55245')),o)
+    leading=w*(.139 if large else .095)
+    width=max(1,w//(245 if large else 315))
+    outline=(42,16,27,o) if large else (36,24,31,o)
+    ink_bottom=0
     for i,line in enumerate(lines):
-        d.text((w/2,y+(i-(len(lines)-1)/2)*w*.095),line,anchor='mm',font=f,fill=fill,
-               stroke_width=max(1,w//315),stroke_fill=(36,24,31,o))
+        xy=(w/2,y+(i-(len(lines)-1)/2)*leading)
+        d.text(xy,line,anchor='mm',font=f,fill=fill,stroke_width=width,stroke_fill=outline)
+        ink_bottom=max(ink_bottom,d.textbbox(xy,line,anchor='mm',font=f,stroke_width=width)[3])
+    if row.get('subtitle'):
+        sub=title_subtitle_font(w);rim=max(1,w//380)
+        next_top=ink_bottom+w*.022
+        for line in title_subtitle_lines(row['subtitle'],w):
+            xy=(w/2,0)
+            _,top,_,bottom=d.textbbox(xy,line,anchor='mm',font=sub,stroke_width=rim)
+            d.text((xy[0],next_top-top),line,anchor='mm',font=sub,fill=(247,226,207,o),
+                   stroke_width=rim,stroke_fill=(38,24,27,o))
+            next_top+=bottom-top+w*.010
     img.paste(strip,(0,0),strip)
 
 def fmt(t):

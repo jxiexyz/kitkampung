@@ -1,42 +1,14 @@
-# Fondasi rumah kayu, halaman, dan orang masuk
+# Timber houses, graded yards, and motivated entrances
 
-Pakai **silau kecil, bentuk besar yang jelas, dan tempat yang punya fungsi**. Kalau
-yang perlu terlihat cuma jalan menuju sebuah rumah, cukup satu persil, satu tanda
-masuk, satu sumber cahaya, dan satu-dua benda yang benar-benar berguna. Jangan
-menambah tekstur bintik, papan warna-warni, atau perabot untuk menutupi arah yang
-tidak terbaca. Versi baru ini opt-in; fasad lama, rumah panggung, dan bilik tidak
-diubah menjadi kayu secara otomatis.
+Start with modest glow, clear silhouettes and a place that has a use. A single porch, entrance mark, light and one or two useful objects can carry an approach. Do not hide confusing geography with texture or furniture. This is opt-in: existing facades, stilt houses and bilik do not automatically become timber houses.
 
-## Rakit set, bukan backdrop
+## Build a set
 
-1. Di `worlds.json`, buat `kind: "timber_house"`. `at` dan `yaw` menentukan satu
-   orientasi ruang (depan di **−Z lokal**). `dimensions: [lebar, dalam, tinggi dinding]`,
-   `elevation`, `porch`, dan `stairs: {width,run,steps}` diukur dalam meter.
-   Pilih ukuran pintu berdasarkan orang yang akan lewat, bukan crop kamera.
-2. `timber` mengatur `door` (open/closed), `door_width`, `door_height`,
-   `windows` (side/center/width/sill/height/state), `wall_direction` (vertical atau
-   horizontal), `floor_direction` (along atau across), `board_width`,
-   `board_strength`, dan `trim`. Warna besar `wall` dan `roof` tetap pada objek.
-   Ambang, plank, balok, tiang, wajah samping, lubang pintu/jendela dan bayangan
-   setempat dibuat dalam koordinat ruang yang sama. Bukaan samping bisa
-   `shuttered` tanpa menampilkan pepohonan dari luar.
-3. Untuk halaman opsional, tambah `yard: {building, sections, earth, trail}`.
-   Setiap section punya `distance` dari **bawah anak tangga, menjauh ke depan**,
-   `half_width` jalur, `crown` tinggi jalur, `verge` tinggi bahu kiri, dan
-   `wing` lebar bahu. Bahu kanan sedikit lebih landai. `offset` opsional
-   menggeser pusat jalur agar bisa belok; penampang pertama wajib 0. Section pertama berjarak 0
-   dan tingginya 0, section terakhir juga kedua tingginya 0 agar menyatu ke bumi.
-   Simpan 3–8 penampang. Selisih ketinggian dibatasi 0,22 m/m sepanjang jalur dan
-   lebarnya tidak boleh melompat. Orang, kaki, benda terendah, dan batang mengikuti
-   titik yang sama dengan permukaan yang digambar. Jangan melapisi halaman ini
-   dengan `paths`, `fields`, atau `ground` lain yang mengirisnya.
-4. Benda yang masuk akal lebih berguna dari dekorasi massal: misalnya tempayan
-   di luar, bangku untuk melepas sepatu, dan palang jika fungsi besi diperlukan.
-   Tetap kosongkan jalur, mulut tangga, dan pintu. `dressing` untuk rumah/ruang/teras
-   tetap opsional dan memahami rumah kayu. Kit tidak menebak tingkat ekonomi,
-   geografi, atau benda cerita dari kata “rumah”.
+1. In `worlds.json` use `kind:"timber_house"`. `at` and `yaw` locate a coherent set with front at local **−Z**. `dimensions:[width,depth,wall_height]`, `elevation`, `porch`, and `stairs:{width,run,steps}` use meters. Size the door for the cast, not the camera crop.
+2. `timber` sets `door` (open/closed), `door_width`, `door_height`, `windows` (side/center/width/sill/height/state), `wall_direction` (vertical/horizontal), `floor_direction` (along/across), `board_width`, `board_strength`, and `trim`. Broad colors `wall` and `roof` stay on the object. Threshold, boards, beams, posts, side faces, apertures and local shadows use shared coordinates. A `shuttered` side window remains opaque to trees.
+3. Optional `yard:{building,sections,earth,trail}`: each section measures `distance` outward from the **stair base**, `half_width` of tread, `crown` of path, `verge` at the left shoulder and `wing` width of shoulder. The right shoulder is slightly gentler. Optional `offset` bends the centerline. The first section starts at zero distance/offset/height and the last blends back at zero heights. Use 3–8 sections; longitudinal height change is limited to .22m/m and widths must not jump. Feet, rooted plants and supported objects use the rendered surface. Do not overlay crossing `paths`, `fields` or `ground`.
+4. A jar, bench for removing shoes, or functional rail is better than bulk decoration. Keep path, stair mouth and door clear. Room/porch `dressing` remains optional. The kit does not infer geography, wealth or story props from the word “house.”
 
-Contoh objek (pada satu set, tanpa Episode Danu):
 ```json
 {
   "id": "rumah_kayu", "kind": "timber_house", "at": [0, 13], "yaw": -12,
@@ -53,40 +25,16 @@ Contoh objek (pada satu set, tanpa Episode Danu):
 }
 ```
 
-## Cahaya harus punya dudukan
+## Mount the light
 
-Untuk sebuah `practical`, pakai `mount: {building, side, center, height, face}`,
-dengan `face: "inside"` atau `"outside"`. `center` diukur sepanjang dinding dan
-`height` dari lantai papan, bukan dari muka tanah jalan. Pertahankan `at` (isi
-dengan pusat rumah) dan `height` umum untuk bentuk schema practical lama; saat
-ada mount, **hanya mount menentukan lokasi model, bracket, glow, dan bidikan**.
-Jika lampu dimaksudkan terlihat dari pintu, cari geometri kamera yang memang
-punya garis pandang kepadanya. Backplate tidak boleh menabrak balok/sudut/lubang.
-`intensity` dan `radius` mengatur cahaya hangat yang terbatas pada sisi dinding
-dan lantai yang benar; pagi lampu bisa tetap terlihat tanpa glow. Bukaan yang
-terbuka memberi cahaya lunak setempat ke papan lantai; bukan lampu tambahan yang
-muncul di potongan gambar.
+For `practical`, use `mount:{building,side,center,height,face}` with `face:"inside"|"outside"`. `center` is along the wall; `height` is above the plank floor. Keep legacy `at` (house center) and `height` for the schema; the mount alone controls the mounted model, bracket, glow and target. Compose a real line of sight through the door. The backplate must not overlap beam, corner or opening. `intensity` and `radius` limit warm light to the appropriate side and floor. Daylight can show the fixture without glow. Open apertures can wash a small part of the plank floor, not materialize a lamp after a cut.
 
-## Kedatangan harus terlihat sebelum potongan
+## Show the entrance before cutting
 
-- Mulai cukup lebar agar penonton membaca sumber cahaya, jalan dan pintu.
-- Gunakan status `contact: "terrain"` untuk gerak melewati tangga/papan; jalur
-  berjalan memasuki lebar anak tangga, bukan memotong ke sisi panggung.
-- Baru potong setelah penonton sempat melihat minimal satu bagian gerak dan
-  orientasinya. Ulangi koordinat akhir di frame awal reverse; jangan menukar
-  `heading` atau mengganti pelita untuk memudahkan framing. Potong boleh
-  sengaja melompati waktu dengan konteks yang jelas.
-- Untuk pintu masuk langsung tanpa elipsis, opt-in di `treatment.json`:
-  `"entrances": [{"actor":"danu","building":"rumah_ulin","shot":"jalan_pulang",
-  "next":"pelita_ambang","arrival":"porch","practical":"pelita_serambi"}]`.
-  Gunakan `arrival: "room"` jika harus lewat pintu di shot sebelum cut.
-  `plan` memeriksa dua shot berurutan di set sama, posisi kaki/mark antar-cut,
-  pendekatan dari tanah, setidaknya dua sampel tubuh dan kaki in-frame di jalur
-  dan di masukannya, serta lampu terpasang sudah in-frame sejak frame awal
-  (jika nama practical dicantumkan). Ini bukan pengganti playback; periksa
-  apakah objek depan, actor lain, atau crop menutupi bukti secara visual.
-
-## Jalankan dan cek di ukuran HP
+- Open wide enough to establish the lamp, route and door. Use `contact:"terrain"` through stairs/boards, entering along the tread rather than through a stage side.
+- Cut after viewers see enough motion and orientation. Match prior end/start world coordinates and heading in the reverse; do not substitute another lamp to fit framing. An honest ellipsis can skip time when the cut shows it.
+- For a continuous entrance use `"entrances":[{"actor":"danu","building":"rumah_ulin","shot":"jalan_pulang","next":"pelita_ambang","arrival":"porch","practical":"pelita_serambi"}]` in treatment. Use `arrival:"room"` if the actor must pass the door before the cut.
+- `plan` checks adjacent same-set shots, match across cut, a ground approach, at least two body/feet samples in-frame along travel and arrival, and a supplied mounted practical visible from the first frame. Playback still decides whether foreground, crop or another actor hides it.
 
 ```sh
 python main.py init --episode beranda_coba
@@ -95,21 +43,12 @@ python main.py plan --episode beranda_coba
 python main.py review --episode beranda_coba
 python main.py storyboard --episode beranda_coba
 python main.py render --episode beranda_coba --proxy
-# Review shot, bukan hanya status CLI. Ini contoh identitas peninjau, bukan izin Raihan.
+# Review the shot, not only the CLI status. The example reviewer is not the owner’s approval.
 python main.py approve --episode beranda_coba --by "reviewer aktual" --note "Cek video proxy: jalan, ambang, dan lampu terbaca."
 python main.py render --episode beranda_coba
 python main.py validate --episode beranda_coba --decode
 ```
 
-Untuk contoh yang benar-benar berbeda, buat episode lain dan jalankan
-`examples.timber_story --day`: rumah diputar, papan dinding tegak, lantai
-melintang, tinggi dan jumlah tangga berubah, penampang tanah beda. Opsi
-`--baseline` hanya untuk pembanding rumah panggung lama pada kamera/aktor sama.
-Tidak ada title, VO, AI scenery, atau upload di workflow ini.
+For a separate test, use `examples.timber_story --day`: rotated house, vertical wallboards, crosswise flooring, different height/stair count and yard sections. `--baseline` compares legacy stilt with matching camera/actors. No title, VO, AI scenery or upload is used.
 
-**Batas nyata:** ini proyeksi dan komposit ilustrasi CPU, bukan ray tracer
-atau CAD. Bayangan kontak/aperture wash hanya bentuk sederhana, bukan
-pantulan fisik global atau simulasi cahaya berulang. Daun pintu berengsel, jalur orang, dan material tanah tersedia via [modul tanah/pintu](tanah-dan-pintu.md). Belum ada lorong bersiku banyak ruang, cutaway struktural, atau
-z-buffer penuh untuk objek bebas menyilang di depan balok; tes occlusion dan
-arah badan di frame nyata, terutama pada sudut dekat dan tangga. Cahaya
-yang menempel pada prop bergerak bukan bagian dari modul mount dinding ini.
+This is layered CPU illustration, not ray tracing or CAD. Contact shadow and aperture wash are simple forms, not global illumination. See the [soil/hinge module](tanah-dan-pintu.md) for moving leaves, approaches and earth. Multiroom corridors, structural cutaways, a full Z-buffer, and lights mounted to moving props are not part of this wall-mount system. Inspect near overlaps, stairs and facing.

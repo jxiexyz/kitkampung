@@ -42,8 +42,8 @@ def _roster(out,cast,notes,pal):
     w=806; rows=232
     img=Image.new('RGB',(w,101+len(cast)*rows),'#1e2325');d=ImageDraw.Draw(img)
     font=lambda size:ImageFont.load_default(size=size)
-    d.text((19,14),'Tokoh episode · tinggi dalam meter',font=font(29),fill='#f6e7ce')
-    d.text((20,58),pal+' · kamera dan crop dikunci untuk setiap tokoh',font=font(14),fill='#cbd2c8')
+    d.text((19,14),'Episode cast · height in meters',font=font(29),fill='#f6e7ce')
+    d.text((20,58),pal+' · fixed camera and crop for every character',font=font(14),fill='#cbd2c8')
     for j,(actor,note) in enumerate(zip(cast,notes)):
         y=100+j*rows
         d.text((22,y+4),f"{actor['name']} · {actor['height']:.2f} m",font=font(18),fill='#f6e7ce')

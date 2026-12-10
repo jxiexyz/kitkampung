@@ -848,6 +848,30 @@
               "fade_to_black"
             ]
           },
+          "coverage": {
+            "type": "object", "additionalProperties": false, "required": ["purpose", "watch", "reason"],
+            "properties": {
+              "purpose": {"enum": ["place", "action", "exchange", "reaction", "detail", "subjective", "hold"]},
+              "watch": {
+                "type": "object", "additionalProperties": false, "required": ["kind", "id"],
+                "properties": {
+                  "kind": {"enum": ["actor", "prop", "world"]},
+                  "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,48}$"},
+                  "part": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,48}$"}
+                }
+              },
+              "reason": {"type": "string", "minLength": 12, "maxLength": 358},
+              "eyeline": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,48}$"},
+              "axis": {
+                "type": "object", "additionalProperties": false, "required": ["pair", "mode"],
+                "properties": {
+                  "pair": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+                    "items": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,48}$"}},
+                  "mode": {"enum": ["maintain", "neutral", "cross"]}
+                }
+              }
+            }
+          },
           "title_overlay": {
             "type":"object","additionalProperties":false,"required":["text","start","end"],
             "properties":{
@@ -855,7 +879,9 @@
               "start":{"type":"number","minimum":0,"maximum":30},
               "end":{"type":"number","minimum":0,"maximum":30},
               "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
-              "style":{"enum":["plain","horror"]}
+              "style":{"enum":["plain","horror"]},
+              "size":{"enum":["classic","large"]},
+              "subtitle":{"type":"string","minLength":1,"maxLength":56,"pattern":"\\S","description":"Optional title tagline directly beneath the title; separate from captions."}
             }
           },
           "captions": {

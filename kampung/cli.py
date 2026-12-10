@@ -22,17 +22,24 @@ def init(ep,cinematic=False,*,causal=False,living=False):
         path=ep/'project.json'
         write(path,{**json_read(path),'script_gate':'cinematic',
                     **({'script_causality':True} if causal or living else {}),
-                    **({'living_scene':True,'opening_gate':True} if living else {})})
+                    **({'living_scene':True,'opening_gate':True,'scene_start_gate':True} if living else {})})
 
 def build_parser():
     p=argparse.ArgumentParser(description="Kampung Senja · local portrait animation")
     sp=p.add_subparsers(dest='command',required=True)
-    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative'):
+    for cmd in ('init','demo','motion-demo','plan','review','stills','approve','render','validate','brief','storyboard','learn','design','npc','ghost','screenplay','narrative','studio'):
         b=sp.add_parser(cmd);b.add_argument('--episode',required=True)
+        if cmd=='studio':
+            b.add_argument('--action',choices=('init','status','request','submit','apply','check-picture',
+                           'adopt-readthrough','recover','lesson','expected'),default='status')
+            b.add_argument('--input');b.add_argument('--by');b.add_argument('--role')
+            b.add_argument('--job',action='append');b.add_argument('--note')
+            b.add_argument('--reuse',action='store_true');b.add_argument('--file')
+            b.add_argument('--pointer',default='')
         if cmd=='init':
             b.add_argument('--cinematic',action='store_true',help='Require the cinematic script gate for this production')
             b.add_argument('--causal',action='store_true',help='Also require grounded character motivation and dialogue bridges (implies --cinematic)')
-            b.add_argument('--living',action='store_true',help='Require parallel performance and a composed opening (includes --causal)')
+            b.add_argument('--living',action='store_true',help='Require living performance, a composed opening, and a first-state plan per scene (includes --causal)')
         if cmd in ('brief','screenplay'):
             b.add_argument('--draft',action='store_true',help='Review story structure before any shots are bound')
         if cmd=='narrative':
@@ -95,6 +102,10 @@ def main(argv=None):
     args=build_parser().parse_args(argv)
     try:
         ep=episode(args.episode)
+        if args.command=='studio':
+            from . import studio
+            out=studio.cli(ep,args)
+            print(json.dumps(out,ensure_ascii=False,indent=2));return 0
         if args.command=='init':
             init(ep,args.cinematic,causal=args.causal,living=args.living);print(ep);return 0
         if args.command in ('demo','motion-demo'):
@@ -194,6 +205,9 @@ def main(argv=None):
             document,ed,frames,timed,warnings,seconds=script_binding
             evidence_report=screenplay.report(script,document,frames,timed,warnings,seconds,project['fps'])
             evidence_report['source_hash']=p['source_hash']
+        if args.command in ('approve','validate') or args.command=='render' and not args.proxy:
+            from . import studio
+            studio.require_release(ep)
         if script_mode and args.command in ('stills','storyboard','approve','render','validate'):
             narrative.verify(ep,vals,script,script_binding)
         if args.command=='storyboard':
@@ -213,7 +227,10 @@ def main(argv=None):
             zw,zr=zoom_audits(*vals)
             pw,pr=pov.audit(*vals)
             dw,dr=director.audit(*vals)
-            w+=sw+zw+pw+dw
+            from . import coverage
+            cw,cr=coverage.audit(*vals,schedule=script_binding[3] if script_binding else (),
+                              beats=[b for scene in script.get('scenes',[]) for b in scene['beats']] if script else ())
+            w+=sw+zw+pw+dw+cw
             if evidence_report:w+=evidence_report['warnings']
             if script_mode:
                 nr=narrative.report_for(ep,vals,script,script_binding)
@@ -225,7 +242,7 @@ def main(argv=None):
             a=ep/'build'/'approval.json'
             report=write_report(ep,p,w,a.is_file() and json_read(a).get('source_hash')==p['source_hash'],
                                 inventory(worlds),sr,zr,pr,dr,evidence_report,place.inventory(worlds),
-                                continuity=continuity_summary(project,worlds,treatment,script_binding))
+                                continuity=continuity_summary(project,worlds,treatment,script_binding),coverage=cr)
             print(json.dumps(report,ensure_ascii=False,indent=2))
         elif args.command=='stills':
             r=Renderer(project,cast,worlds,speech.prepare(ep,*vals),treatment=treatment);folder=ep/'build'/'stills';folder.mkdir(exist_ok=True,parents=True)
@@ -237,6 +254,9 @@ def main(argv=None):
         elif args.command=='approve':
             r=json_read(private_file(ep,'build/review.json'))
             if r['source_hash']!=p['source_hash']:raise ValueError("review is stale")
+            blockers=[w for w in r.get('warnings',[]) if w.get('severity')=='blocker' and w['code'].startswith('COVERAGE_')]
+            if blockers:
+                raise ValueError(f"correct authored coverage before approval: {blockers[0]['shot']} · {blockers[0]['code']}")
             if ed:
                 evidence=editorial.fresh_storyboard(ep,p)
                 proxy=json_read(private_file(ep,'build/proxy-render.json'))
@@ -257,6 +277,11 @@ def main(argv=None):
                 for cue in treatment.get('audio',[]):
                     if not (ep/cue['file']).is_file():raise ValueError(f"missing audio: {cue['file']}")
             output=render_video(ep,p,*vals,proxy=args.proxy)
+            if not args.proxy and studio.active(ep):
+                from .model import source_hash
+                studio.require_release(ep)
+                if source_hash(ep)!=p['source_hash']:
+                    raise ValueError('studio: source changed during native render; rebuild plan and review before using this file')
             name='proxy-render.json' if args.proxy else 'native-render.json'
             write(ep/'build'/name,dict(source_hash=p['source_hash'],sha256=file_hash(output)))
             print(output)

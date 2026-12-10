@@ -1,12 +1,12 @@
-# Cek sebelum final
+# Review before final export
 
-**Pengecekan nyata:** rujukan aset, format/schema dan fps, urutan track, batas waktu caption/audio, jumlah frame, SAR/DAR, ukuran, codec, sidik input/ekspor, fokus yang keluar dari crop pada sampel, lintasan tokoh terlalu cepat, perubahan posisi cut tanpa alasan, kamera masuk rumah, caption yang terlalu berat dibaca. `validate --decode` mendekode seluruh video dan audio.
+**Automated checks** cover references, schemas, frame rate, track order, caption/audio bounds, frame count, SAR/DAR, size, codecs, source/export hashes, sampled focus, overly fast actor paths, unexplained jumps at cuts, unsafe camera entry into houses, and caption reading load. `validate --decode` decodes all video and audio.
 
-**Lihat/putar**, jangan hanya membaca JSON:
-- Apakah shot awal sudah menunjukkan tempat yang sungguh dipakai? Pastikan sawah/jalan/rumah sesuai dengan ucapan. Dimensi pintu, orang, properti di kedalaman sama harus masuk akal.
-- Cek tiang/atap/kaki menginjak atau bergantung pada sesuatu. Benda dekat menghalangi benda jauh dengan masuk akal. Shell rumah dan objek di kit adalah ilustrasi dengan urut lapis per objek, bukan Z-buffer per piksel; objek saling potong bisa perlu reposisi.
-- Ikuti arah Sari/Bayu antar cut. OTS memperlihatkan mana yang dekat dan yang jauh. Reverse masih memegang tempat yang sama. Tanyakan jika penonton tahu siapa yang menoleh atau menunjuk ke mana.
-- Jika bunyi/clue dipakai, putar campuran audio dan lihat sebelum/sesudah onset. Jangan menyebut ada VO bila belum ada rekaman. Verifikasi pita yang diam tetap terbaca di dekat lonceng bergerak.
-- Caption terbaca pada HP: cukup lama, tidak menutup wajah/bukti, bukan cara untuk menutupi staging tidak jelas. Cek bahasa natural, bukan salinan.
-- Cek pola tanah, tepian picture, noise digital, kontras detail halus, dan highlight di render native. Proxy bukan ukuran hasil master.
-- Batas utama: ilustrasi 2,5D melewati proyeksi yang sama, bukan animasi 3D penuh. Tidak ada collision solve otomatis, penyelarasan fonem otomatis, cloth physics, rig hewan/makhluk yang matang, pencahayaan fisik, pemodelan air, atau efek title/map otomatis. Tambahkan perilaku khusus dengan tes jika proyek membutuhkannya.
+**Look and listen**, not just at JSON:
+- Does the opening show the actual setting used later? Ensure dialogue about fields, a road, or a house matches the scenery. Compare doorway, actor, and prop dimensions at the same depth.
+- Posts, roofs, and feet should have plausible support. Near objects should occlude far objects. The kit uses illustrated shells and per-object layer ordering, not a per-pixel Z-buffer; intersecting objects may need restaging.
+- Follow Sari and Bayu across cuts. OTS should clarify near/far relationships; the reverse must keep the same geography. Can the viewer see who turned and where someone pointed?
+- Listen before and after sound/clue onset. Do not claim VO is present without a recording. In the bell demo, check that the stationary ribbon remains readable beside the swinging bell.
+- Check captions on a phone: adequate hold, no overlap with faces or evidence, natural language, and no attempt to hide unclear staging.
+- Inspect soil patterns, edges, digital noise, fine-detail contrast and highlights in the native export. A proxy does not establish master quality.
+- This is 2.5D illustration under one projection, not full 3D. It does not solve all collisions, align phonemes automatically, simulate cloth or water, provide mature creature rigs, trace physical lighting, or create titles/maps automatically. Add specialized behavior with tests when needed.

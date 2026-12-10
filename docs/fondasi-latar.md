@@ -1,17 +1,15 @@
-# Fondasi latar: tempat terbaca sebelum detail
+# Readable settings: geography before detail
 
-Tujuannya bukan membuat gambar ramai. Dalam satu wide, penonton harus paham **tempatnya apa, benda mana yang penting, dan ke mana tokoh bisa bergerak**. Buat lokasi baru untuk cerita baru; tidak ada preset yang menebak tempat dari kata di dialog dan tidak ada kewajiban memakai gunung/rumah contoh.
+The viewer should read the place, key object and walkable route in a wide shot. Do not add detail just to fill the frame. Build a new world for a new story; the kit does not select scenery from dialogue and does not require the sample mountain or house.
 
-## Langkah agen
+1. **Map the action.** Write the spatial relationship in one line: “The ridge path rises to a marker and ends at the drop” or “The garden path turns toward the stair; the same door is visible inside.” Work in world `[x,z]` meters. Build paths, steps, surfaces and openings before decor.
+2. **One landmark and up to three attention cues.** Choose a ridge silhouette, bilik roof, bend in the paddy path or old tree. A marker plus rope may define a slope; steps plus a lamp may define a door. Use clues the story needs, not a quota. Keep them grounded, out of the route, and visible in the shot that relies on them. Three refers to attention references, not the world's total object count.
+3. **Depth before texture.** Give foreground something that can partly occlude the frame, the midground a form supporting action, and distance simpler, lower-contrast shapes. Do not give all layers equal color, scale and crispness. Ridges and outcrops share the same projection across cuts. Add mist, glow or fill only for a reason.
+4. **Two angles as evidence.** Use a wide that orients and a nearer/reverse shot. Preserve world ID and entry/exit geography. Use `focus` or screenplay evidence for a clue a beat needs: `cues` alone does not prove it. For a house, follow outside → stairs → threshold → interior. For a slope, check feet and the edge of the usable path.
 
-1. **Peta dulu.** Tulis hubungan tempat dan aksi dalam satu kalimat: *“Jalur punggung naik ke patok, lalu berhenti di bibir jurang”* atau *“Jalan kebun berbelok ke bawah tangga; dari dalam masih terlihat pintu yang sama.”* Pakai `[x,z]` meter. Buat jalur/undakan/permukaan dan bukaan sebelum pepohonan atau properti.
-2. **Pilih satu landmark dan hingga tiga petunjuk konteks.** Siluet punggungan, bentuk atap bilik, belokan jalan pematang atau pohon tua lebih murah dibaca daripada sepuluh benda. Contoh: patok + tali untuk lereng; tangga yang menuju pintu + satu pelita untuk rumah. Pilih detail karena cerita/tempat membutuhkannya, bukan kuota. Jangan letakkan petunjuk di tengah jalur, mengambang, atau tak terlihat pada shot yang mengandalkannya. Penggunaan lebih dari tiga objek di dunia tetap boleh; tiga adalah batas **referensi perhatian**, bukan batas jumlah objek fisik.
-3. **Bentuk dan jarak sebelum tekstur.** Gunakan unsur dekat yang bisa menutup sebagian frame, satu bentuk tengah yang menopang aksi, dan bentuk jauh yang lebih sederhana serta rendah kontras. Jangan menyamakan warna, ukuran, dan ketajaman ketiganya. Punggungan dan singkapan batu berbagi proyeksi dunia; jangan menggambar ulang lokasinya untuk tiap shot. Pelita atau sorotan hanya menekankan aksi; jangan menambah kabut, glow, noise, atau pencahayaan seragam agar latar terlihat sibuk.
-4. **Bukti dua sudut.** Buat satu wide yang menjelaskan orientasi dan satu sudut lebih dekat atau sebaliknya. Gunakan world ID yang sama, dan cek jarak serta arah masuk/keluar. Tandai petunjuk yang harus muncul pada beat dengan `focus`/screenplay evidence seperti biasa; `cues` bukan pengganti bukti. Untuk rumah, periksa luar → tangga → ambang → dalam; untuk lereng, periksa tapak kaki dan ujung jalur vs tempat jatuhnya permukaan.
+## Rendered fields
 
-## Data yang dipakai runtime
-
-Tambahkan ke salah satu objek dunia di `worlds.json`, bukan di shot:
+Add the location to `worlds.json`, not to a shot:
 
 ```json
 {
@@ -43,22 +41,20 @@ Tambahkan ke salah satu objek dunia di `worlds.json`, bukan di shot:
 }
 ```
 
-- `context` adalah kontrak tentang jenis landmark, bukan filter warna atau pemilih aset. Pilihan `mountain`, `forest`, `home`, `village`, dan `custom`. Gunakan `custom` untuk pendekatan seperti jembatan atau sungai dengan geometri sendiri. `landmark` dan `cues` harus mengarah ke ID yang benar-benar ada dalam dunia yang sama; `route` harus ID `paths`. Untuk `home` dengan bilik/rumah panggung dan rute yang ditulis, dekatkan garis rute ke kaki tangga asli. Ruang dalam tidak harus menunjukkan atap/bangunan utuh.
-- `ridges` opsional: 1–4 siluet jauh; setiap `crest` adalah daftar `[x, tinggi, z]` dengan x meningkat. Buat punggung berlekuk dan membentang, bukan tumpukan segitiga. Ujung punggungan turun ke permukaan dari kit. `color` adalah warna dasar opsional; engine menyatukan warna dan kontras dengan palet dan jarak pandang. Tempatkan punggungan di luar area main; ini geometri latar, bukan permukaan berjalan atau pegunungan mesh.
-- `shelf` opsional bila tempat benar-benar punya pinggir geografis: permukaan atas datar, poligon cembung berurutan dalam `[x,z]`, dengan `drop` (tinggi ke dasar) dan `skirt` (pelebaran kaki lereng, meter). Lantai turun terlihat dari sudut yang tepat. Tanpa `shelf`, tanah tetap datar. Jangan memakai untuk air, bukit yang bisa diinjak bebas, atau lebih dari satu jurang per lokasi. Jalan, patch, objek dan kaki berangkat dari permukaan atas; jika perlu tangga/step nyata lanjutkan `paths.rise` atau pakai pijakan bangunan yang sudah ada. Untuk jatuh, lompat, atau panjat tebing, gunakan blocking/shot lain yang diverifikasi; fitur ini tidak membuat fisika.
-- `outcrop` jenis objek opsional, boleh dipakai tanpa `setting`: volume batu sederhana, `dimensions:[lebar,dalam,tinggi]` dalam meter, `yaw`, `seed` yang stabil, dan `color` opsional. Render tidak menambah batu sendiri. Taruh di sisi jalan dan ukur seperti benda nyata. Batu bukan tumpuan panjat. Di luar volume bilik, ia menjadi bagian wajar dari latar; di dalam rumah pilih benda sesi/ruang yang relevan.
-- Untuk bilik, pilih `"setting":{"context":"home","landmark":"rumah_bilik","cues":["pelita","dipan"],"route":["jalan_ke_tangga"]}` setelah semua ID itu dibuat dalam world yang sama, bukan nama preset. Objek `rumah_bilik` tetap bertipe `bilik_house`. Bukaan dan ukuran nyata memakai [kit Bilik](rumah-bilik.md); jangan menggantinya dengan poligon `ground`. Gunakan [dressing](dressing-konteks.md) bila ada alasan, bukan otomatis. Rumah dan petak lama yang tidak memilih peningkatan ini tidak berubah.
-
-## Pemeriksaan nyata
+- `context` describes landmark type, not a palette filter or asset selector: `mountain|forest|home|village|custom`. Select `custom` for an authored bridge, river, or other geography. `landmark`/`cues` must exist in the same world; `route` uses path IDs. A supplied `home` route to a bilik/stilt house should reach the actual stair base. An interior need not show the whole building or roof.
+- Optional `ridges` gives 1–4 far silhouettes; each `crest` has increasing x in points `[x,height,z]`. Shape broad undulations, not a stack of triangles. The ends descend to the rendered surface. Optional `color` mixes with palette and distance. Ridges belong beyond the playable area and are not terrain meshes or footing.
+- Optional `shelf` gives one genuine drop: a flat top with a convex ordered x/z boundary, `drop` in meters and `skirt` for the slope-foot expansion. The lower floor reads from the right viewpoint. Without it the ground stays flat. Do not use it as water, arbitrary walkable hills, or multiple cliffs. Routes, patches, objects and feet start on the top; use `paths.rise` or real building steps for further elevation. Falling, jumping and climbing need independently verified blocking, not this geometry.
+- Optional `outcrop` is a simple stone volume with `dimensions:[width,depth,height]` in meters, `yaw`, stable `seed`, and optional `color`. It also works without `setting`; the renderer does not scatter stones automatically. Place it beside travel, not as a climb support. Choose room-specific objects rather than an outcrop indoors.
+- Example real IDs: `"setting":{"context":"home","landmark":"rumah_bilik","cues":["pelita","dipan"],"route":["jalan_ke_tangga"]}`. Create them in one world first. The house remains a `bilik_house`, not a `ground` polygon; see [bilik](rumah-bilik.md) for real openings and [dressing](dressing-konteks.md) only where motivated. Non-opted houses and plots remain unchanged.
 
 ```sh
 python main.py plan --episode episode_baru
 python main.py review --episode episode_baru
 python main.py stills --episode episode_baru --native
 python main.py render --episode episode_baru --proxy
-# Setelah ditonton dan dilakukan revisi, pakai approve/render/validate --decode seperti biasa.
+# Watch, revise if needed, then approve, render and validate --decode.
 ```
 
-`plan` menolak referensi palsu, landmark yang tidak cocok dengan konteks yang dipilih, jalur rumah panggung yang tidak mencapai tangga, bidang tidak sah, jejak yang melewati tepi pijakan atau aktor yang melintas di dalam singkapan batu. `review` mencatat kontrak per lokasi dan memberi peringatan bila landmark/rute pada shot pembuka/lebar tidak masuk titik sampel. Untuk insert, reaksi, atau sudut dalam yang sengaja tak menunjukkan landmark luar, tidak ada kewajiban menampilkannya.
+`plan` rejects false IDs, incompatible landmarks, a stilt-house route missing stairs, invalid surfaces, a track leaving the shelf, or actor travel through stone. `review` logs the contract and flags sampled landmark/route misses on establishing/wide shots. A deliberate insert, reaction or interior angle need not show the exterior.
 
-QC geometris tidak otomatis tahu mana objek yang benar-benar **terbaca**: posisi terproyeksi bukan bukti tidak tertutup, dan pemeriksaan aktor memakai garis jalur/radius sederhana, bukan tabrakan tulang per piksel. Ukur dan putar frame hasil decode. Tanyakan: *tanpa caption ini, tempat terbaca? kaki benar-benar berpijak? jalur mengarah ke tujuan yang diceritakan? apakah hanya ada satu pusat perhatian?* Renderer masih ilustrasi 2.5D, bukan pengganti mesin mesh, z-buffer, simulasi medan, atau editor kreatif.
+Projection does not prove a viewer recognizes a clue or that it is unoccluded. Actor checks use a route/radius, not per-joint or per-pixel collision. Watch decoded footage: is the place clear without the caption, do feet have support, does the route reach the story destination, and is there a clear focal point? This is 2.5D illustration, not a mesh world, Z-buffer, terrain simulator or creative editor.

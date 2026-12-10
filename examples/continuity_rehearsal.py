@@ -3,7 +3,7 @@ import argparse
 import math
 import wave
 from array import array
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam
 from .screenplay_stories import beat,brief,card,cast,stand,take
@@ -169,7 +169,7 @@ def author(ep):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True);q=p.parse_args()
     e=episode(q.episode)
-    if (e/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('start with init --cinematic')
+    if not untouched_story(e):raise ValueError('start with init --cinematic')
     author(e)
 
 if __name__=='__main__':main()

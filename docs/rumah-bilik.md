@@ -1,10 +1,8 @@
-# Rumah bilik yang bisa dipakai adegan
+# Bilik houses you can stage inside and outside
 
-Gunakan **`kind: "bilik_house"`** untuk rumah panggung dengan dinding anyaman bambu, bukan fasad kayu yang ditempeli motif. Rumah ini punya empat dinding opak, rangka kayu, kolong, lantai, teras, penyangga tangga, serta ambang yang berasal dari ukuran fisik yang sama dengan pijakan tokoh. `stilt_house` lama tidak berubah. Contoh ini merupakan ilustrasi bilik, bukan klaim rekonstruksi teknik anyaman daerah tertentu.
+Use **`kind:"bilik_house"`** for a raised house with opaque woven-bamboo walls, wood frame, undercroft, floor, porch, stair support and a real threshold. Rendered geometry and foot support share metric dimensions. Existing `stilt_house` is unchanged. This depiction is not a reconstruction of a specific regional weaving method.
 
-## Buat rumah di `worlds.json`
-
-Masukkan objek ini di `objects` pada world yang dipakai shot luar **dan** dalam:
+Add the object to `worlds.json → objects` in one world used by both outside and inside shots:
 
 ```json
 {
@@ -30,18 +28,14 @@ Masukkan objek ini di `objects` pada world yang dipakai shot luar **dan** dalam:
 }
 ```
 
-- Ukuran, jarak, dan `pitch` diukur dalam meter. `dimensions` adalah lebar, dalam, tinggi dinding. Pintu berada di tengah sisi depan (sisi tangga dan teras). Rumah tetap berputar sebagai satu set dengan `yaw`, termasuk permukaan tumpuan dan bukaan.
-- `pitch` adalah jarak satu petak anyaman, 0,035–0,12 m (default 0,066). Asalnya menempel pada bidang dinding, bukan layar. Motif melebur menjadi warna permukaan jika terlalu kecil/serong untuk dibaca. Jangan memperbesar motif jauh di luar skala tubuh hanya untuk membuatnya terlihat di shot lebar: potong ke sudut yang lebih dekat jika tekstur punya fungsi cerita.
-- `door` adalah `open` atau `closed` (default `open`). Daftar `windows` opsional, dengan sisi `front`, `right`, `back`, `left` dan keadaan `open` atau `shuttered` (default `open`). `center` adalah posisi mendatar lokal dari tengah dinding (sumbu x untuk depan/belakang, z untuk kiri/kanan); `sill` adalah tinggi dari lantai. Bukaan tidak boleh tumpang tindih atau menyentuh tiang sudut / balok atas. Jendela tidak menjadi jalur tokoh.
-- Tinggi pelita dihitung dari lantai. Untuk satu kehangatan kecil, letakkan `practical` sungguhan di dalam dekat dinding, pakai palet `rimba_night`, kemudian naikkan `light_seep` sedikit bila berguna. Default nol. Yang terlihat dari luar hanya warna hangat pudar pada bagian anyaman dekat sumber, **bukan alpha transparan, bukan lubang, bukan siluet daun, bukan cahaya menyebar ke semua dinding**. Sumber jauh atau tidak menyala tidak menghasilkan efek. Ini pencahayaan ilustratif setempat, bukan simulasi optik kain.
-- Letakkan sedikit isi sesuai fungsi. Gunakan `dressing` bila ingin tikar, gantungan kain, tampah atau tempayan tetap di pinggir. Dipan, kursi, atau benda yang disentuh tetap menjadi `objects` dengan posisi dan ID nyata. Pindahkan benda yang mengganggu lintasan atau siluet.
-- Satu world mempertahankan satu keadaan pintu/jendela. Bukaan di sistem ini tidak beranimasi buka/tutup selama shot. Jangan mengaku pintunya membuka kalau hanya mengubah angle: gunakan cut terarah dengan keadaan dan kontinuitas yang jelas, atau kerjakan mekanisme interaktif terpisah. Render adalah 2.5D berlapis, bukan renderer ray-tracing; pantau hasil aktual jika banyak bangunan dan prop bertumpuk.
+- Dimensions are width, depth and wall height in meters. The door is centered on the front, the stair/porch side. `yaw` rotates the whole set, including supports and openings.
+- `pitch` is one weave cell, .035–.12 m (default .066), anchored to the wall. At distance or grazing angles cells resolve into material color. Do not overscale the pattern for a wide; use a motivated closer view if the weave matters.
+- The door is `open` or `closed` (default open). Optional windows face `front/right/back/left` and are `open` or `shuttered` (default open). `center` is a local offset from wall center (x for front/back, z for sides); `sill` is height above the floor. Apertures must not overlap or hit corner posts or the upper beam. A window is not an actor route.
+- Lamp height is measured above its support. In `rimba_night`, place a true inside `practical` near a wall and optionally increase `light_seep` from zero for a subdued warm tint near its source. It is not alpha transparency, holes, outdoor silhouettes, or a whole-wall glow. A distant or unlit lamp has no effect. This is local illustration, not optical fabric simulation.
+- Place sparse function-specific items. `dressing` can add a mat, cloth hanger, woven tray or jar away from travel. A seat, bed or handled object stays an `objects` entry with real position and ID. Move anything blocking a silhouette or route.
+- Base bilik openings hold state; the shell alone does not generate open/close motion. Use an authored continuity cut or supported separate door mechanism rather than claiming an angle opened the door. Layered 2.5D is not ray tracing; watch overlaps.
 
-## Blocking dan review
-
-Pakai `contact: "terrain"` pada jalur tokoh. Bawa marka kaki dekat garis tengah undakan/pintu, turunkan kecepatan saat menapak, lalu teruskan ke posisi dunia yang sama pada reverse di dalam. Jangan menggeser pemain supaya pas dengan label arah wajah.
-
-`plan` memeriksa ukuran, koridor pintu, ruang kepala, jalur yang memotong dinding, dan kamera yang mencoba menembus rumah. Kamera boleh berpindah lewat bukaan yang benar dengan clearance atau lewat cut. `review` dan gambar preview perlu memastikan jejak kaki sesuai level, skala jendela masuk akal, anyaman tidak berkedip, dinding tertutup masih tertutup ketika ganti sudut, dan cahaya malam tidak memutihkan dinding.
+Use `contact:"terrain"`. Set marks near the real stair/door centerline, slow down for footing, and preserve the same world position in the room reverse. Do not shift cast just to fit an initial face hint. `plan` checks scale, door corridor, headroom, wall-crossing paths and cameras. Move through a real clear opening or cut; check stair contact, window scale, quiet weave, opaque walls across angles, and restrained light in playback.
 
 ```sh
 python main.py init --episode bilik
@@ -50,9 +44,9 @@ python main.py plan --episode bilik
 python main.py review --episode bilik
 python main.py stills --episode bilik
 python main.py render --episode bilik --proxy
-python main.py approve --episode bilik --by "Nama reviewer" --note "Cek pijakan, bukaan dan dinding dari kedua sisi."
+python main.py approve --episode bilik --by "Actual reviewer" --note "Checked foot contact, openings and walls from both sides."
 python main.py render --episode bilik
 python main.py validate --episode bilik --decode
 ```
 
-Contoh `Pelita di Dinding Bilik` memberi tampak luar sore dan malam, lintasan naik dan masuk, reverse malam dari dalam, dan interior pagi. Pakai world yang sama untuk menjaga tata ruang. Tidak perlu menyalin tokoh atau plot contoh.
+*Pelita di Dinding Bilik* shows exterior dusk and night, steps and entrance, an interior night reverse, and a morning interior. Keep the same world; the cast and plot are examples, not requirements.

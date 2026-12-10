@@ -25,6 +25,12 @@
         "rimba_day"
       ]
     },
+    "studio_gate": {
+      "const": true
+    },
+    "scene_start_gate": {
+      "const": true
+    },
     "opening_gate": {
       "const": true
     },

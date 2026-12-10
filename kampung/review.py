@@ -121,7 +121,7 @@ def zoom_audits(project,cast,worlds,treat):
         clock+=round(s['duration']*fps)/fps
     return warns,data
 
-def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None,settings=None,continuity=None):
+def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zooms=None,povs=None,directions=None,screenplay=None,settings=None,continuity=None,coverage=None):
     report=dict(schema_version=1,source_hash=plan['source_hash'],frames=plan['frames'],
           warnings=warnings,manual_approval=reviewed,limitations="Samples check coordinates/continuity, not semantics, occlusion, lip sync or visual taste.")
     if settings:report['settings']=settings
@@ -130,35 +130,42 @@ def write_report(ep,plan,warnings,reviewed=False,dressing=None,dialogue=None,zoo
     if zooms:report['zooms']=zooms
     if povs:report['pov']=povs
     if directions:report['direction']=directions
+    if coverage:report['coverage']=coverage
     if screenplay:report['screenplay']=screenplay
     if dialogue:
         report['dialogue']=dialogue
         report['limitations']+=' Dialogue checks do not infer phonemes or certify synchronization.'
     write(ep/'build'/'review.json',report)
-    out=["# Catatan review Kampung Senja","",
-         "Diperiksa: urutan lokasi pembuka, fokus framing, kontak yang perlu dilihat, jalur, kontinuitas cut, dan tempo caption.",
-         "Putar ulang hasil decode. Cek mata/arah tunjuk, benda yang disebut, bentuk ruang, posisi kaki, tepi portrait dan suara impor.",
-         "Review otomatis tidak bisa membuktikan siapa atau apa yang terbaca oleh penonton.",""]
+    out=["# Kampung Senja review notes","",
+         "Checks cover opening geography, focus and framing, visible contacts, routes, cut continuity, and caption pacing.",
+         "Watch the decoded export. Check eyelines, pointing, named props, spatial shape, foot placement, portrait edges and imported sound.",
+         "Automated review cannot determine who or what a viewer recognizes.",""]
     out.extend(f"- {w['shot']} · {w['code']}: {w['message']}" for w in warnings)
     if settings:
-        out.extend(['','## Geografi dan landmark'])
+        out.extend(['','## Geography and landmarks'])
         for key,entry in settings.items():
-            cues=', '.join(entry['cues']) or 'tidak dipilih'
-            route=', '.join(entry['route']) or 'tidak dipilih'
-            out.append(f"- {key}: {entry['landmark']} ({entry['context']}); petunjuk: {cues}; jalur: {route}.")
+            cues=', '.join(entry['cues']) or 'not set'
+            route=', '.join(entry['route']) or 'not set'
+            out.append(f"- {key}: {entry['landmark']} ({entry['context']}); cues: {cues}; route: {route}.")
     if dressing:
-        out.extend(['','## Isi latar ringan berdasarkan konteks'])
+        out.extend(['','## Contextual set dressing'])
         for world,entries in dressing.items():
             out.append(f"- {world}: "+', '.join(e['item'] for e in entries))
     if dialogue:
-        out.extend(['','## Dialog dan viseme lokal'])
+        out.extend(['','## Local dialogue and visemes'])
         out.extend(f"- {q['shot']} · {q['speaker']} · {q['mode']}" for q in dialogue)
     if zooms:
-        out.extend(['','## Zoom optik terkunci'])
+        out.extend(['','## Locked optical zoom'])
         out.extend(f"- {q['shot']} · {q['target']['id']} · {q['ratio']:.2f}×" for q in zooms)
     if povs or directions:
-        out.extend(['','## Arah pandang dan penyutradaraan'])
+        out.extend(['','## POV and camera direction'])
         out.extend(f"- {q['shot']}: {q['intent']}" for q in [*(povs or []),*(directions or [])])
-    if not warnings:out.append("- Tidak ada peringatan dari pemeriksaan terukur.")
+    if coverage:
+        out.extend(['','## Picture coverage and listener timing'])
+        for q in coverage:
+            subject=q['watch']['id'] if q['watch'] else 'not designated'
+            speakers=', '.join(d['speaker'] for d in q['dialogue']) or 'none'
+            out.append(f"- {q['shot']}: watch {subject}; dialogue: {speakers}. "+(q['rehearsal_option'] or 'Review picture intent.'))
+    if not warnings:out.append("- No warnings from automated checks.")
     (ep/'build'/'review.md').write_text('\n'.join(out)+'\n',encoding='utf-8')
     return report

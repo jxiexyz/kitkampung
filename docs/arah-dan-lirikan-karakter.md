@@ -1,18 +1,16 @@
-# Arah badan, lirikan, berputar
+# Body heading, glances, and turns
 
-Rig illustrated memakai **satu arah badan** untuk bahu, pinggul, tangan dan kaki. Saat berjalan, arah datang dari lintasan dunia. Setelah berhenti, tokoh mempertahankan arah dan pijakan terakhir; kalau satu kaki masih di udara, ia menutup langkahnya dulu. Mengganti kamera ke reverse hanya mengganti sisi tubuh yang tampak, **bukan** memutar tokoh.
+The illustrated rig uses **one body heading** for shoulders, hips, hands and feet. Walking follows the world path. After a stop, heading and footing persist; a raised foot finishes the step. A reverse camera reveals another side of the same body; it does not turn that body.
 
-## Tulis arah tokoh, bukan arah PNG kepalanya
+- `face` is the initial screen hint for an actor with no world heading: `front`, `right`, `rear`, or `left`. Do not change it mid-shot on an illustrated rig. `plan` rejects the old head-flip technique.
+- Optional `heading` is the initial **world** angle: 0° = +z, +90° = +x, ±180° = −z, −90° = −x. Keep it across angles unless the actor turned. Use a completed turn's final heading as the next starting value.
+- An event's `glance` is a smooth neck offset from −32° to +32° without moving the feet or shoulders. Use about 10–25° for a quick look. Seeing directly behind their back needs a whole-body turn. For independent glance keys see [living scenes](adegan-hidup.md).
+- Stop on level footing before `act:turn` with `turn_to` and `turn_seconds`. The rig takes the shortest angular path, shifts weight, and repositions the other foot. Near-180° turns split into short steps; both feet never lift in the same frame. Do not turn on treads, platform lips, or while seated or lying down. Use the proper stand/get-up motion first.
+- Stop before a near reversal of travel. Do not put a raw U-turn in the path with `walk` still active. Change path/pose on meaningful timing. Use `continuity_reason` for intentional omitted time.
+- A bench or bed defines the support plane. Seated glances do not slide feet or hips; sleep and wake keep head and chest aligned. Pointing stays connected to the shoulder. These controls are not universal prop IK.
+- Large heading changes at same-place cuts are flagged. Watch eyes, shoulders and both feet before sign-off. This is 2.5D with view families, not a full rotating model. Cameras, sets and audio are not changed automatically.
 
-- face adalah petunjuk tampilan awal shot untuk tokoh yang belum punya heading fisik. Nilainya front, right, rear atau left. **Jangan menggantinya di tengah shot** pada rig illustrated. Plan menolak cara lama memaksa gambar kepala berbeda arah.
-- Pada blok aktor, heading opsional adalah arah badan awal **dalam koordinat dunia**: 0° = +z, +90° = +x, ±180° = −z, −90° = −x. Tulis heading yang sama di ulang-sudut/reverse jika posisinya sama dan tokoh belum berputar. Penyelesaian turn dari shot sebelumnya bisa dilanjutkan sebagai heading awal baru.
-- glance pada satu event adalah putaran kepala kecil **relatif badan** dalam derajat (−32° sampai +32°). Arah kepala mengikuti badan ditambah lirikan yang masuk halus; kaki/shoulder tidak pindah hanya karena lirikan. Gunakan sekitar 10–25° untuk waspada atau melihat sekilas. Lirikan ada pada sisi yang masuk akal, bukan melihat orang yang tepat di belakang punggung. Gunakan full turn untuk itu.
-- Untuk full turn, hentikan langkah, sisakan pijakan yang level, lalu gunakan act: turn dengan turn_to dan turn_seconds. Perintah memilih lintasan sudut terpendek, menggeser berat ke kaki yang menumpu, lalu menempatkan kaki yang lain; untuk hampir balik 180°, gerak dibagi jadi beberapa langkah pendek. Tidak ada kedua telapak terangkat dalam satu frame. Jangan pakai turn di undakan, pada tepi platform, atau saat masih duduk/berbaring. Berdiri/turun dulu lewat preset yang benar.
-- Stop sebelum mengubah jalur hampir berbalik; jangan membuat U-turn mentah pada polyline dan membiarkan pose walk tetap aktif. Ganti jalur lewat keyframe dan event dengan waktu nyata. Jika cut menghilangkan waktu, jelaskan lewat continuity_reason.
-- Bangku/dipan menentukan bidang badan sesuai geometri. Lirikan kecil saat duduk tidak menggeser kaki atau bokong; rangkaian tidur/terbangun menjaga kepala dan dada selaras. Pose menunjuk tetap menempel pada bahu/pose yang tepat. Perintah ini **bukan** solver tangan otomatis ke semua prop, dan tidak membuat kontak baru.
-- Reviewer menandai perubahan heading besar antar-shot saat posisi dan ruang sama. Putar preview sebelum sign-off, lihat dua kaki, bahu, dan mata, serta pahami urutan action di sekitar cut. Bentuk rig tetap ilustrasi 2,5D dengan beberapa keluarga tampak, bukan putaran model 3D penuh. Tidak ada perubahan otomatis pada kamera, latar, atau suara.
-
-## Contoh: tokoh berhenti lalu merespons dari belakang
+## Example: stop and respond to something behind the actor
 
     {
       "id": "lira",
@@ -25,8 +23,6 @@ Rig illustrated memakai **satu arah badan** untuk bahu, pinggul, tangan dan kaki
       ]
     }
 
-Beri shot waktu untuk menyelesaikan turn. Label face tetap rear sebagai petunjuk awal; tampilan akhir otomatis mengikuti hasil heading dan posisi kamera. Turn aktual dalam Pelita memakai data ini pada shot pagi. Di interior, Lira melirik kecil lalu memutar bahu/pinggul ke Uma, bukan mengganti wajah ke arah berlawanan dari lintasan kaki.
+Allow time to finish the turn. `face` remains `rear` as the initial hint; the ending view follows world heading and camera position. In *Pelita*, check the actual outdoor turn and Lira's smaller glance and shoulder/hip turn toward Uma inside.
 
-## Cara uji
-
-Lembar design menguji facing dan pose umum. Untuk perubahan arah, tonton frame sebelum lirikan, di puncaknya, saat berat pindah dan saat kaki kedua menapak. Coba reverse dengan heading dunia yang sama. Pastikan kaki tidak bergeser saat mendarat dan jangan gunakan kamera baru untuk menutupi badan yang salah hadap. Tes membuka kasus balik hampir 180°, pindah arah kamera, wajah profil, lorong berjalan, undakan, serta duduk/rebah.
+Use `design` for general facing/poses. For a turn, inspect before the glance, the peak, the weight transfer and the second landing. Try a reverse with identical world heading. Do not cover wrong footing or facing with a cut. The suite covers near-180° turns, reverses, profile, walking, stairs, sitting and reclining.

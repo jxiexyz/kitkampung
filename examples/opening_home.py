@@ -4,7 +4,7 @@ from array import array
 from math import sin,tau
 from random import Random
 import wave
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from kampung.world import World
@@ -86,7 +86,8 @@ def sources(people,w,t):
     sh={x['id']:x for x in t['shots']}
     place='Di kampung kami, pelita menyala duluan.'
     sh['suasana']['captions']=[cap(.12,2.19,place)]
-    sh['suasana']['title_overlay']=dict(text='Jalan Pulang',start=.14,end=2.24,color='#c95a49',style='horror')
+    sh['suasana']['title_overlay']=dict(text='Jalan Pulang',start=.14,end=2.24,style='horror',
+                                           size='large',subtitle='Sebelum Magrib')
     line='Sore itu, Deni dan Laras baru pulang dari kota.'
     sh['pematang']['captions']=[cap(0.,3.35,line)]
     soon='Kang, akhirnya sampai juga.'
@@ -170,5 +171,5 @@ def author(ep):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True)
     e=episode(p.parse_args().episode)
-    if (e/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('Start with a new init --living episode.')
+    if not untouched_story(e):raise ValueError('Start with a new init --living episode.')
     author(e)

@@ -1,7 +1,7 @@
 """Reusable proof of bare dirt, short grass, and authored clearances on one metric set."""
 import argparse
 
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .demo import cam
 from .timber_story import fixture,tree
@@ -55,7 +55,7 @@ def make(context):
     return people,w,t
 
 def author(ep,context,cover=True):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('use a fresh episode created by main.py init')
     cast,w,t=make(context)
     if not cover:w.pop('ground_cover')

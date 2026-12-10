@@ -1,18 +1,18 @@
-# Pembuka: tempat dulu, lalu tokoh yang sudah bergerak
+# Opening: introduce the place, then the characters already in motion
 
-Untuk pembuka keseharian, **jangan buang gaya pembuka yang sudah enak**. Pertahankan reveal kampung, kebun, ruang, atau lokasi sesuai babaknya. Narator boleh memperkenalkan suasana/kehidupan setempat saat kamera masih melihat tempat; judul boleh tetap muncul di atas gambar. Tema yang berbeda bisa memakai gerak kamera lateral pelan atau bidikan tenang yang komposisinya sudah menjelaskan tempat. Tidak perlu memperpanjang pembuka demi memberi ruang logo, judul, atau narasi tambahan.
+Keep an opening that works. Show the village, garden, room, or other setting appropriate to the story. A narrator may introduce local atmosphere or customs while the camera is still on the place; an authored title can appear over that image. Use a gentle lateral move or a well-composed locked view. Do not extend the opening just to fit a logo, title, or extra narration.
 
-Saat konteks berganti dari tempat ke orang — misalnya **“Sore itu, Deni dan Laras baru pulang dari kota.”** — potong ke keduanya **sudah berjalan** di gambar berikutnya. Jangan menunggu narator selesai untuk menggerakkan kaki. Tas, arah jalan, posisi masuk, dan suara lingkungan boleh terus melintas pada jam yang sama. Kalimat tadi menambahkan asal perjalanan, yang tidak bisa diketahui dari gambar; tidak perlu VO terpisah yang hanya berkata mereka berjalan.
+When the VO shifts from place to people, cut to them **already walking**. For example, “Sore itu, Deni dan Laras baru pulang dari kota” explains that Deni and Laras are returning from the city, a detail not supplied by the picture. Do not wait for the line to end before moving their feet. Keep bags, route, entry positions and ambience continuous on the same clock.
 
-## Cara pakai
+## Author the handoff
 
-`python main.py init --episode cerita_baru --living` mengaktifkan pembuka ini untuk produksi baru; `--causal`, `--cinematic` dan project lama yang tidak memilih kontrak tetap kompatibel. Untuk memakai fitur di proyek lama, tambahkan blok `narrative.opening` (dan bila ingin mencegah bloknya hilang, tambahkan `project.json: "opening_gate": true`).
+`python main.py init --episode new_story --living` enables the gate for new productions; `--causal`, `--cinematic` and earlier projects remain compatible. To opt in an existing project, add `narrative.opening`. Set `project.json: "opening_gate": true` if it must not be omitted.
 
 ```json
 {
   "mode": "place_first",
   "shot": "suasana",
-  "reason": "Mulai dari pelita dan teras untuk mengenali kampung sebelum tokoh pulang.",
+  "reason": "Introduce the village through its lamp and porch before meeting the returning characters.",
   "place_vo": ["kenalkan_kampung"],
   "entry": {
     "shot": "pematang",
@@ -23,25 +23,23 @@ Saat konteks berganti dari tempat ke orang — misalnya **“Sore itu, Deni dan 
 }
 ```
 
-- `shot` adalah establishing pertama yang sungguh menampilkan tempat; pilih `establish` atau `wide`, bukan label lebar pada orang yang menutup gambar. Tokoh jauh boleh tampak sebagai ukuran lingkungan, bukan subjek kamera. Gerak kamera tidak wajib; pilih arah stabil bila bergerak.
-- `place_vo` opsional: ID cue narator khusus lokasi yang benar-benar tampil di shot pembuka. Posisinya tidak menggagalkan audit gerak hanya karena orangnya sengaja belum tampak. Ini bukan izin untuk menulis hilangnya tindakan atau mengumumkan petunjuk sebelum terjadi. [Penonton mengalami dulu](voice-first-experience.md) tetap berlaku.
-- `entry.cue` adalah **cue perkenalan tokoh**, bukan semua narasi film dan bukan cue lokasi. Kaitkan ke potongan nyata yang menampilkan mereka. Gate memeriksa mulainya di bawah sekitar 0,65 detik dari cut; contoh menyamakan kedua awal persis. Untuk pengenalan visual tanpa VO, hapus `cue` tetapi pertahankan aktor dan aksinya. Pembuka tanpa tokoh boleh tanpa `entry`; jika ada handoff karakter, deklarasikan, jangan berharap mesin menebak isi kalimat.
-- `activity:"walking"` mengecek pose jalan, perpindahan di awal shot **dan** saat cue serta proyeksi orang ke frame. `activity:"ongoing"` memakai bukti jalur performa [adegan hidup](adegan-hidup.md) yang sudah berubah di sekitar cut/cue (misalnya tangan sedang menata benda). Kamera bergeser atau tokoh yang tetap diam sampai kalimat habis tidak dianggap memenuhi.
-- Untuk judul opsional langsung di gambar, `treatment.shots[].title_overlay:{text,start,end[,color,style]}` memakai tulisan ringkas satu–dua baris di area atas, dengan subtitle tetap di bidang bawah. Untuk judul horor, pilih `style:"horror"`: font [Creepster](../kampung/assets/fonts/README.md) asli dibundel; `plain` (default) tetap serif biasa. Formatnya hanya menyentuh judul, bukan subtitle. Jika sudah menambah judul di editor lain, biarkan saja. Tidak ada judul atau kartu gelap otomatis, tidak memakai sumber font eksternal, dan judul bukan kata-kata dalam SRT atau arahan ElevenLabs.
-- Jika film sengaja **cold open** atau **POV tokoh** sebelum orientasi tempat, gunakan `mode:"cold_open"` atau `mode:"motivated_pov"` dengan `reason` dan `evidence` (ID beat yang terbaca pada gambar pertama yang terlihat). POV harus memakai kamera POV sungguhan. Uji apakah penonton tetap tahu konteks yang perlu diketahui pada waktunya.
-
-## Uji nyata
+- `shot` names a real `establish` or `wide` first view, not a near character mislabeled wide. Small distant figures may provide scale without taking focus. Camera movement is optional.
+- `place_vo` lists distinct performed location-introduction cues on the establishing shot. They do not fail the motion audit merely because the people are not visible. It is not permission to suppress or announce the original action/effect: [first experience](voice-first-experience.md) still applies.
+- `entry.cue` is the **character-introduction cue**, not location VO or every narration line. It should begin close to the actual cut, within about .65 seconds; the example aligns them exactly. Remove `cue` for a purely visual entrance. An opening without characters may omit `entry`; otherwise declare the handoff rather than expecting prose inference.
+- `activity:"walking"` checks actual walk pose, early displacement, movement at the cue and projection into frame. `activity:"ongoing"` uses measured [living-scene](adegan-hidup.md) performance that is already underway at the cut/cue, such as hands working. Camera motion or idle until the end of the line does not qualify.
+- Optional `treatment.shots[].title_overlay:{text,start,end[,color,style]}` renders a short one- or two-line title above the separate lower caption area. `style:"horror"` uses bundled [Creepster](../kampung/assets/fonts/README.md); default `plain` retains serif. This is not a title card, SRT line, or recording direction. A title added externally can stay there.
+- For a deliberate early action or subjective view, use `mode:"cold_open"` or `mode:"motivated_pov"`, with `reason` and an `evidence` beat on the first visible picture. POV needs the real POV camera. Check that the audience is oriented when necessary.
 
 ```sh
 python main.py init --episode pembuka_baru --living
 python -m examples.opening_home --episode pembuka_baru
 python main.py narrative --episode pembuka_baru --draft
-# Read-through: bedakan VO tempat vs intro tokoh dan isi script-review.json.
-python main.py narrative --episode pembuka_baru --draft --action approve --by "Nama editor" --note "Apa yang dicek"
+# Read through place VO and character VO as separate cues; write script-review.json.
+python main.py narrative --episode pembuka_baru --draft --action approve --by "Actual editor" --note "What was checked"
 python main.py plan --episode pembuka_baru
 python main.py narrative --episode pembuka_baru
 python main.py storyboard --episode pembuka_baru
 python main.py render --episode pembuka_baru --proxy
 ```
 
-Laporan audit menunjukkan letak title overlay, cue tempat, awal cut, awal cue intro, dan jarak awal setiap tokoh. Uji pada gambar yang benar-benar dirender, bukan hanya laporan: bisakah penonton membaca kampung dan judulnya? Apakah orang sudah melangkah saat cut? Apakah tas tetap menempel dan jalurnya menuju tujuan yang sama? Pemeriksaan proyeksi tidak memahami seluruh occlusion/piksel atau menilai kualitas isi VO. Contoh memakai audio ambience lokal dan teks sebagai rehearsal; masukkan VO asli secara eksternal bila tersedia. Tidak ada pembuatan suara atau panggilan ke ElevenLabs.
+The report shows title, place cue, cut, character cue and early actor travel. Watch the rendered picture: can visitors read the location and title, are feet already moving at the cut, and do hands and bags stay attached? Projection is not full pixel occlusion or a judgment of VO content. The example uses real ambience and captions for performance timing, not an actual human VO track. Import external recordings when available. There is no speech generation or ElevenLabs call.

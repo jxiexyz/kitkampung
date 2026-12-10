@@ -1,7 +1,7 @@
 """Additional actual camera proof: a shared master, shoulder view, and a dolly zoom."""
 import argparse
 from copy import deepcopy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.npc import compile_blueprints
 from kampung.style import ROOT,json_read
 from .dialogue_story import BLUEPRINT
@@ -9,7 +9,7 @@ from .dressing_story import forest
 from .demo import cam,person,pos,behaviour
 
 def author(ep):
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('use a fresh episode from main.py init')
     p=json_read(ROOT/'configs/campaign.json');p['palette']='rimba_day'
     cast,_=compile_blueprints(dict(schema_version=1,people=deepcopy([BLUEPRINT['people'][0],BLUEPRINT['people'][-1]])))

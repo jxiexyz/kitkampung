@@ -1,7 +1,7 @@
 """Two original, genuinely different sample productions using one screenplay contract."""
 import argparse
 import math
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from kampung.ghost import build_cast
 from kampung.poses import Support
@@ -275,7 +275,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True)
     p.add_argument('--kind',choices=['horor','drama'],required=True);p.add_argument('--draft',action='store_true')
     n=p.parse_args();ep=episode(n.episode)
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():
+    if not untouched_story(ep):
         raise ValueError('start the sample in a new local episode')
     author(ep,n.kind,n.draft)
 if __name__=='__main__':main()

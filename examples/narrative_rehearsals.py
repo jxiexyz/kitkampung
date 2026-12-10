@@ -1,7 +1,7 @@
 """Original KitKampung rehearsals: make sources, never a review or approval."""
 import argparse
 from copy import deepcopy
-from kampung.model import episode,write
+from kampung.model import episode,write,untouched_story
 from kampung.style import ROOT,json_read
 from .screenplay_stories import drama,horor
 
@@ -131,7 +131,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--episode',required=True)
     p.add_argument('--kind',choices=['room','trail','weak'],required=True)
     n=p.parse_args();ep=episode(n.episode)
-    if (ep/'story.md').read_text()!=(ROOT/'templates/empty/story.md').read_text():raise ValueError('use main.py init first')
+    if not untouched_story(ep):raise ValueError('use main.py init first')
     author(ep,n.kind)
 
 if __name__=='__main__':main()

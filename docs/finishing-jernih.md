@@ -1,18 +1,16 @@
-# Finishing jernih untuk seluruh Kampung Senja
+# Clean finishing across Kampung Senja
 
-`magrib`, `late_dusk`, `rimba_day`, dan `rimba_night` tidak menambah grain/noise digital pada frame. Ini berlaku otomatis pada episode lama maupun baru dengan renderer kit ini, bukan opsi ekspor khusus rumah bilik. Langit tetap punya gradasi, bahan masih punya rupa, dan jauh/dekat tetap dibedakan. Jangan mengganti palet siang dengan malam demi ketajaman.
+`magrib`, `late_dusk`, `rimba_day`, and `rimba_night` add no digital grain. This applies to old and new episodes rendered by this version, not just bilik or an export preset. Skies keep their gradients, materials remain distinct, and distance stays readable. Do not switch daylight to a night palette for sharpness.
 
-- **Malam:** navy/abu biru, amber pelita, pendar lokal, dan vignette dipertahankan. Warna dasar `rimba_night` tidak diubah; hanya lapisan noise digital dilepas.
-- **Siang:** langit tetap terang, hutan lebih tenang, kayu dan bambu hangat tapi tidak tertutup selubung kuning seragam. Aksen kecil daun dan serat halus bilik lebih terukur. Garis anyaman utama masih di bidang dinding. Ketika kamera jauh atau sudut serong, serat kecil melebur lebih dulu daripada bentuk anyaman.
-- **Magrib dan late dusk:** warisan warna senja tetap; yang dicopot hanya grain digital.
-- Tidak ada sharpen, blur global, noise reduction video, efek kamera, perubahan rajutan rumah, atau upscaling. Footage nyata, ornamen, warna bahan, dan suara eksternal tetap sesuai episode.
+- **Night:** preserve navy and blue-gray, amber lamps, local glow, and vignetting. The base `rimba_night` colors are unchanged; only digital grain was removed.
+- **Day:** keep a bright sky, quiet forest, and warm wood/bamboo without a uniform yellow veil. Leaf accents and microfibers are restrained. The main weave stays on the wall plane; fine fibers soften before the weave itself at distance or a grazing angle.
+- **Magrib / Late Dusk:** the original dusk colors remain; only digital grain was removed.
+- There is no sharpen, global blur, video denoising, camera effect, weave redesign, or upscale. Live-action footage, ornament, material colors and imported sound remain episode decisions.
 
-Pada `configs/palettes.json`, `leaf_mottle` mengatur intensitas aksen kecil daun Rimba, `mist_strength` mengatur skala tipis kabut untuk palet ketika `world.atmosphere.mist` dipakai, dan `weave_fiber` mengatur berapa banyak serat mikro bilik yang boleh dihitung pada palet tersebut. Rumah tetap punya skala anyaman fisik `bilik.pitch`. Ketiganya bukan pengganti desain latar. Biarkan preset sebagai default; sesuaikan kamera, cahaya, dan kontras benda yang penting sebelum membuat variasi palet sendiri.
+In `configs/palettes.json`, `leaf_mottle` sets Rimba leaf-accent intensity. `mist_strength` scales light fog when the world uses `atmosphere.mist`. `weave_fiber` sets allowable bilik microfibers for that palette; `bilik.pitch` is the actual weave scale. Use the preset first, and fix camera, light, and contrast before creating a palette variation.
 
-## Review
+1. Inspect stills and proxies, then watch the native 1080×1920 master. `validate --decode` checks format and integrity, not taste.
+2. Watch moving frames, not just a still. Check skies, ceilings, wall lines, frames, leaf tips, and clothing during a slow move; avoid crawling noise without removing meaningful texture.
+3. Keep the intended contrast and focal point. Deliberate darkness does not call for grain; a sharp edge does not call for a sharpening halo.
 
-1. Lihat `stills` atau proxy untuk komposisi, lalu putar file master native 1080×1920 seperti penonton. `validate --decode` memeriksa format dan integritas, bukan selera.
-2. Cek frame bergerak, bukan hanya satu screenshot: langit dan plafon jangan bergemerisik; lihat garis dinding, bingkai, ujung daun, dan kain tokoh saat kamera pelan bergerak. Tekstur yang benar-benar punya bentuk tidak perlu dihilangkan seluruhnya.
-3. Pakai palet cerita, pertahankan kontras dan fokus. Gelap yang disengaja bukan alasan menaikkan grain, dan tepi tajam bukan alasan memberi halo dari filter sharpen.
-
-[Contoh Rumah Bilik](rumah-bilik.md) melewati siang, malam dan interior dengan geografi serta blok gerak yang sama.
+[The bilik example](rumah-bilik.md) exercises daylight, night and interior shots with the same geography and blocking.

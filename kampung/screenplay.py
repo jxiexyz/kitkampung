@@ -522,14 +522,15 @@ def save(ep,src,receipt):
                     receipt['screen_order'].index(x['beat'])))
     for channel in ('narration','dialogue'):
         lines=[x['text'].strip() for x in ordered if x['channel']==channel and x['display']!='written_only']
-        suffix='narasi-bersih.txt' if channel=='narration' else 'dialog-bersih.txt'
-        (folder/suffix).write_text('\n\n'.join(lines)+('\n' if lines else ''),encoding='utf-8')
-    content=['# Catatan pembacaan','Catatan ini untuk penyutradaraan; jangan dibaca sebagai dialog.', '']
+        filenames=('narration-clean.txt','narasi-bersih.txt') if channel=='narration' else ('dialogue-clean.txt','dialog-bersih.txt')
+        for filename in filenames:
+            (folder/filename).write_text('\n\n'.join(lines)+('\n' if lines else ''),encoding='utf-8')
+    content=['# Performance notes','These are direction notes; do not read them as dialogue.', '']
     for x in ordered:
         s=schedule.get(x['id'],{})
-        readable=' (naskah saja)' if not s else f" · {s['seconds'][0]:.2f}–{s['seconds'][1]:.2f} detik · {s['shot']} / {s['playback']}"
+        readable=' (script only)' if not s else f" · {s['seconds'][0]:.2f}–{s['seconds'][1]:.2f} s · {s['shot']} / {s['playback']}"
         content+=[f"## {x['id']} · {x['speaker']} · {x['channel']}{readable}",
-                  f"Teks: {x['text']}",'']
+                  f"Text: {x['text']}",'']
         for k,v in x['delivery'].items():content.append(f"- {k}: {v}")
         content.append('')
     (folder/'performance.md').write_text('\n'.join(content)+'\n',encoding='utf-8')
