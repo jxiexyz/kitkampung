@@ -1,6 +1,7 @@
 """Original dialogue-free Studio rehearsal; it never creates crew/owner approvals."""
 import argparse
 from array import array
+from copy import deepcopy
 
 from math import sin,tau
 from random import Random
@@ -10,6 +11,7 @@ from kampung.model import episode,write
 from kampung.style import ROOT,json_read
 from kampung.stilt_stage import Deck
 from .continuity_rehearsal import box,prop
+from .studio_water_assets import table_water, rain_bead
 from .coverage_rehearsal import fixture as old_room
 from .screenplay_stories import cast,card,beat,brief,take
 from .narrative_rehearsals import scene,beat as note
@@ -17,10 +19,11 @@ from .demo import cam,pos
 
 FPS=30
 FIRST=3.
-SECOND=2.6
+SECOND=1.8
+ROOF=.8
 THIRD=3.2
 LAST=2.7
-LENGTH=FIRST+SECOND+THIRD+LAST
+LENGTH=FIRST+SECOND+ROOF+THIRD+LAST
 
 
 def fx(folder):
@@ -51,7 +54,7 @@ def fx(folder):
     output('drop-on-lid.wav',.24,drip)
 
 
-def fixture(tight=False):
+def fixture(tight=True):
     _,w,_,_=old_room()
     home=w['objects'][0];d=Deck.from_obj(home)
     w['objects']=[o for o in w['objects'] if o['id'] in (home['id'],'pelita_lipat','pohon_sisi','pohon_jauh')]
@@ -77,37 +80,14 @@ def fixture(tight=False):
       box('left','#78928c',[-.145,.849,-.088],[-.116,.994,.116]),
       box('right','#627d7b',[.116,.849,-.088],[.145,.994,.116]),
       box('back','#6a8784',[-.115,.849,.088],[.115,.99,.116]),
-      box('rice_inside','#e3c99e',[-.107,.851,-.081],[.106,.869,.083]),
+      polygon('rice_inside','#bba783',[[-.10,.854,-.077],[-.048,.854,-.087],[.045,.854,-.084],[.098,.854,-.072],
+          [.107,.854,.018],[.090,.854,.068],[.035,.854,.082],[-.065,.854,.077],[-.103,.854,.043]]),
       dict(id='lid',kind='box',color='#9bb0aa',points=[[-.156,.996,-.124],[.156,1.018,.121]],
            pivot=[.147,.998,0.],axis='z',anchor=[0,1.014,-.072],
            turn=[turn(0.,-85),turn(6.55,-85),turn(7.12,-63),turn(7.53,-28),turn(7.69,0),turn(7.73,1.2),turn(7.81,0)])],
       anchor=[0,.955,-.105])
     w['objects'].append(tin)
-    scrap=[
-      box(f'scrap_{i}',co,[x,.821,z],[x+.018,.836,z+.014])
-      for i,(x,z,co) in enumerate([
-        (-.28,.041,'#ebd3a6'),(-.34,.094,'#e8cfa2'),(-.19,.083,'#e8d5b2'),
-        (-.29,.143,'#dcc094'),(-.36,.009,'#eed6a5'),(-.24,.02,'#f1dfb5'),
-        (-.335,.152,'#e4caa5'),(-.14,.11,'#e4cca6')])]
-    for i,p in enumerate(scrap):
-        px,_,pz=p['points'][0]
-        p.update(pivot=[px-.069,.830,pz-.139],axis='y',
-                 turn=[turn(0.,0.),turn(3.29+i*.045,0.,'linear'),turn(4.10+i*.06,28+i*3)])
-    w['objects'].append(prop('beras_lepas',at(-.04,.31),scrap,anchor=[-.245,.827,.096]))
-    outline=[[-.488,.829,-.092],[-.441,.831,-.071],[-.367,.830,-.057],
-              [-.313,.828,-.076],[-.241,.832,-.051],[-.175,.832,-.016],
-              [-.215,.832,.009],[-.278,.828,.003],[-.334,.829,-.007],
-              [-.382,.832,-.011],[-.414,.830,-.031],[-.459,.828,-.046]]
-    shape=polygon('wet_patch','#5f6d65',outline)
-    sheen=polygon('light_catches','#aab0a0',[[-.405,.834,-.055],[-.365,.834,-.036],
-          [-.317,.834,-.033],[-.271,.834,-.017],[-.228,.834,-.012],[-.255,.834,-.026],
-          [-.299,.834,-.043],[-.355,.834,-.047]])
-    glint=dict(id='tiny_glint',kind='line',stroke=.007,color='#c7bba0',
-               points=[[-.218,.835,-.006],[-.197,.835,-.001]])
-    runoff=[{**part,'pivot':[-.40,.833,-.11],'axis':'y','turn':[
-          turn(0.,-143),turn(3.10,-143),turn(4.27,-12),turn(5.55,13)]}
-          for part in (shape,sheen,glint)]
-    w['objects'].append(prop('air_limpah',at(-.04,.31),runoff,anchor=[-.30,.835,.014]))
+    w['objects'].extend(table_water(table['at']))
     scoop=prop('centong',at(-.15,.25),[
         box('gagang','#ba9764',[-.035,.097,-.052],[.035,.126,.17]),
         polygon('takik','#d4ac76',[[-.092,.01,-.145],[.072,.01,-.145],[.098,.031,-.018],
@@ -133,15 +113,19 @@ def fixture(tight=False):
           [view(0,(-.61,1.32,-1.10),(.02,1.02,.69),.61)],'nisa',
           coverage=coverage('action','actor','nisa','First picture already has the scoop moving; frame the tool, person and tin as one relationship.')),
         take(w,'runoff','Show the material clue in the same geography','insert',SECOND,[b],
-          [view(0,(-.22,1.16,-.25),(-.27,.832,.39),.52 if tight else .43)],'beras_lepas',
+          [view(0,(-.22,1.16,-.25),(-.33,.832,.39),.52 if tight else .43)],'beras_lepas',
           coverage=coverage('detail','prop','beras_lepas','Lock to the board edge; damp grains and the water should read together in portrait.')),
+        take(w,'roof_leak','Water gathers at a wet roof seam','insert',ROOF,[deepcopy(b)],
+          [view(0,(-.20,1.74,-.10),(.245,2.13,.285),.73,.43)],'tetes',
+          coverage=coverage('detail','prop','tetes','One short look at the wet underside of the roof; the tiny pendant is visibly attached to the same joint.')),
         take(w,'lid','The damp rice stays out; close the dry tin','medium',THIRD,[c],
-          [view(0,(.70,1.44,-.91),(.12,1.01,.54),.72)],'nisa',
+          [view(0,(-1.40,1.48,-.40),(.11,1.10,.42),.91)],'nisa',
           coverage=coverage('action','actor','nisa','Watch Nisa change attention and cover the dry tin instead of attempting a contaminated rescue.')),
         take(w,'drop','A small drop lands on the now-shut lid','insert',LAST,[e],
-          [view(0,(.52,1.44,-.27),(.28,1.005,.28),.59)],'kaleng',
-          coverage=coverage('hold','prop','kaleng','End with the dry tin protected, then hold; no narrator or title resets the room.')),
+          [view(0,(-.55,1.38,-.52),(.26,1.15,.30),.67,.48)],'kaleng',
+          coverage=coverage('hold','prop','kaleng','Look down the same table from inside the existing axis; separate the fall against wood, then let wet contact resolve.')),
     ]
+    shots[2]["beat"]="Discover that the water comes from above the dry tin, not thin air"
     strokes=[(0.,-.19,.77,.27),(.57,.075,.78,.29),(1.04,-.15,.77,.27),
             (1.57,.087,.79,.29),(2.12,-.12,.77,.27),(2.59,.084,.79,.29),(2.8,.08,.79,.29)]
     keys=[dict(shot='scoop',t=round(t*FPS)/FPS,at=xyz(x,y,z),holder={'actor':'nisa','hand':'right','grip':'pegangan'},
@@ -153,34 +137,23 @@ def fixture(tight=False):
         dict(file='audio/drop-on-lid.wav',role='fx',start=9.64,duration=.24,gain=0.0)],
         continuity=dict(props=[dict(world=w['id'],prop='centong',
             grips=[dict(id='pegangan',at=[-.013,.111,.145])],keys=keys)]))
-    # One distinct wet bead above the cavity, not overlapping the lid edge.
-    w['objects'].append(rain_bead(at(.27,.31)))
+    w['objects'].append(rain_bead(at(.267,.285)))
     return people,w,t
 
-
-def rain_bead(where):
-    # A long radius makes the animated fall approximately vertical: only ~6cm
-    # lateral drift over ~0.6m, landing within the same tin lid.
-    pts=[[-.001,1.626,-.023],[-.011,1.604,-.023],[-.011,1.595,-.023],
-         [.000,1.588,-.023],[.011,1.595,-.023],[.011,1.605,-.023]]
-    keys=[dict(t=0.,deg=0.),dict(t=9.39,deg=0.),
-          dict(t=9.65,deg=12.75,ease='linear'),dict(t=9.685,deg=12.88,ease='linear'),
-          dict(t=9.95,deg=13.35,ease='smooth')]
-    return prop('tetes',where,[dict(id='drop',kind='polygon',color='#cdd8ca',points=pts,
-            pivot=[2.63,1.608,-.023],axis='z',turn=keys)],anchor=[0,1.605,-.022])
 
 def sources(people,w,t):
     Q='kering'
     b=[beat('beras',0,[],'Nisa sudah menakar beras memakai centong bambu.',
             'Ia punya sesuatu untuk dilindungi.','body','scoop',.70,'actor','nisa',opens=[Q]),
        beat('air',3,['beras'],'Beras yang lepas bergerak bersama kilap air di papan.',
-            'Nisa tahu yang di papan sudah kena air.','image','runoff',1.65,'prop','beras_lepas',set_up=[Q]),
-       beat('tutup',6,['air'],'Nisa menutup kaleng kering, bukan memasukkan remah basah.',
+            'Nisa tahu yang di papan sudah kena air.','image','runoff',1.38,'prop','beras_lepas',set_up=[Q]),
+       beat('tutup',6,['air'],'Nisa melihat rembesan di sambungan kayu, lalu menutup kaleng sebelum air menetes.',
             'Beras yang masih kering dipisahkan dari air.','body','lid',1.85,'actor','nisa',
             choice='Jangan masukkan beras basah.',cost='Beras yang telanjur basah harus disisihkan.'),
        beat('tetes',9,['tutup'],'Satu tetes jatuh ke atas tutup yang sudah rapat.',
             'Gambar mengonfirmasi bahwa kalengnya terlindungi.','image','drop',1.12,'prop','kaleng',
             closes=[dict(question=Q,outcome='Beras kering tertutup tepat sebelum tetes mengenai kaleng.')])]
+    b[2]['evidence']['must_read']='Nisa menutup kaleng kering, bukan memasukkan remah basah.'
     script=dict(schema_version=1,
          brief=brief('Tutup Kaleng','Beras kering terancam percikan hujan dari tepi meja.',
           'Penonton klip cerita lingkungan','Benda sehari-hari bisa menuntun pilihan','Terkejut kecil, lalu lega',
@@ -219,8 +192,8 @@ def sources(people,w,t):
     return script,n
 
 
-def author(ep, *, base_camera=True):
-    people,w,t=fixture(not base_camera)
+def author(ep, *, base_camera=None):
+    people,w,t=fixture(tight=base_camera is not True)
     script,n=sources(people,w,t)
     p=json_read(ep/'project.json')
     p.update(palette='late_dusk',fps=FPS,captions='off',script_gate='cinematic',script_causality=True,
@@ -228,7 +201,7 @@ def author(ep, *, base_camera=True):
     for a,b in [('project',p),('cast',people),('worlds',[w]),('treatment',t),('screenplay',script),('narrative',n)]:
         write(ep/(a+'.json'),b)
     fx(ep/'audio')
-    (ep/'story.md').write_text('# Tutup Kaleng\n\nNisa sedang menakar beras. Air menggeser beras yang jatuh. Ia menutup kaleng agar sisanya kering.\n',encoding='utf8')
+    (ep/'story.md').write_text('# Tutup Kaleng\n\nNisa menakar beras saat hujan. Air merambat di papan dan menggeser beberapa butir yang terlanjur tumpah. Nisa melihat rembesan di sambungan atap, lalu menutup kaleng. Tetes itu mengenai tutup, bukan beras di dalam.\n',encoding='utf8')
 
 
 if __name__=='__main__':

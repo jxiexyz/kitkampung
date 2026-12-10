@@ -196,7 +196,7 @@ class Renderer:
                             timber_art.lamp(layer,ld,c,p,obj)
                         elif custom and obj['kind']=='practical':
                             rimba_look.lamp_halo(layer,c,p,obj,world.path_support(obj['at']))
-                        world.paint_object(ld,c,p,obj,elapsed,wind)
+                        world.paint_object(ld,c,p,obj,elapsed,wind,image=layer)
                     elif kind==4:dressing_art.paint(ld,c,p,obj)
                     else:paint_actor(ld,c,p,world,self.cast[obj['id']],obj,t,image=layer,mouth=mouth(obj),elapsed=elapsed,apparition=stage.get(obj['id']),contacts=contacts.get(obj['id']))
                     img.paste(layer,(0,0),mask)
@@ -219,7 +219,7 @@ class Renderer:
                     if custom and v['kind']=='practical':
                         ox,oz=v['at']
                         rimba_look.lamp_halo(img,c,p,v,world.path_support((ox,oz)))
-                    world.paint_object(d,c,p,v,elapsed,wind)
+                    world.paint_object(d,c,p,v,elapsed,wind,image=img)
             if climate:
                 from .weather import illuminate
                 img=illuminate(img,weather,inside is not None)

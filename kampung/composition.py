@@ -5,7 +5,17 @@ from .style import colour,tint
 
 def check_objects(objects):
     for o in objects:
-        if o['kind']!='authored': continue
+        if o['kind']!='authored':
+            if 'drip' in o or 'runoff' in o:raise ValueError(f"{o['id']}: water requires an authored source surface")
+            continue
+        if 'drip' in o:
+            spot=o['drip'];local=(spot['source'][1]-spot['surface'])*o.get('scale',1.)
+            if not max(.06, 3.6*spot.get('radius',.006)+.01)<=local<=4.0 or spot['release']<spot.get('build',.8):
+                raise ValueError(f"{o['id']}: drip needs a positive 0.06–4 m fall and a nonnegative start")
+        if 'runoff' in o:
+            for a,b in zip(o['runoff'],o['runoff'][1:]):
+                if b['t']<=a['t'] or math.hypot(a['at'][0]-b['at'][0],a['at'][2]-b['at'][2])<.001:
+                    raise ValueError(f"{o['id']}: runoff needs a distinct ordered continuous path")
         ids=set()
         for p in o['parts']:
             if p['id'] in ids:raise ValueError(f"{o['id']}: repeated part {p['id']}")
@@ -23,6 +33,10 @@ def check_objects(objects):
                     area+=math.sqrt(sum((u[i]*v[(i+1)%3]-u[(i+1)%3]*v[i])**2 for i in range(3)))
                 if area<1e-6:raise ValueError(f"{o['id']}/{p['id']}: degenerate polygon")
             if len({tuple(x) for x in pts})!=len(pts):raise ValueError(f"{o['id']}/{p['id']}: repeated points")
+            if p.get('offset_keys'):
+                ts=[x['t'] for x in p['offset_keys']]
+                if ts[0]!=0 or any(b<=a for a,b in zip(ts,ts[1:])):
+                    raise ValueError(f"{o['id']}/{p['id']}: offset keys must start at zero and rise strictly")
             if p.get('turn'):
                 ts=[x['t'] for x in p['turn']]
                 if ts[0]!=0 or any(b<=a for a,b in zip(ts,ts[1:])):
@@ -53,6 +67,9 @@ def transform(world,o,pt,part=None,elapsed=0.):
         pv=part['pivot'];a=sample(part['turn'],elapsed,'deg')
         g=rotate(*(x-y for x,y in zip(p,pv)),a,part.get('axis','z'))
         p=tuple(x+y for x,y in zip(g,pv))
+    if part and part.get('offset_keys'):
+        shift=sample(part['offset_keys'],elapsed,'at')
+        p=tuple(a+b for a,b in zip(p,shift))
     sc=o.get('scale',1.)
     x,y,z=rotate(*(q*sc for q in p),o.get('yaw',0.))
     at=o['at']

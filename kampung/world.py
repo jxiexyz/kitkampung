@@ -358,7 +358,7 @@ class World:
             line(d,c,[(x-beam*.28,h*.94,z),(x+beam*.72,h*.94,z)],steel,pix*.13)
             line(d,c,[(x-beam*.28,h*.94,z),(x+beam*.72,h*.94,z)],tint(steel,p['dry'],.26),pix*.042)
 
-    def paint_object(self,d,c,p,o,t,wind):
+    def paint_object(self,d,c,p,o,t,wind,image=None):
         if o['kind'] in ("bamboo","tree"):self.plant(d,c,p,o,t,wind)
         elif o['kind']=="house":self.house(d,c,p,o)
         elif o['kind']=='outcrop':place.paint_rock(d,c,p,self,o)
@@ -375,4 +375,14 @@ class World:
         elif o['kind']=='authored':
             from .composition import paint_world
             paint_world(d,c,p,self,o,t)
+            if image is not None and o.get("runoff"):
+                from .runoff import surface
+                surface(image,c,self,o,t)
+            if image is not None and o.get("drip"):
+                from .drip import shape
+                from .composition import transform
+                spec=o["drip"]
+                source=transform(self,o,spec["source"])
+                surface=transform(self,o,(spec["source"][0],spec["surface"],spec["source"][2]))
+                shape(image,c,source,surface[1],spec,t)
         else:self.prop(d,c,p,o,t,wind)

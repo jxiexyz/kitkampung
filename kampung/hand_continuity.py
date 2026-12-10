@@ -47,7 +47,7 @@ class Track:
             ob=next((o for o in world.get('objects',()) if o['id']==row['prop']),None)
             if ob is None or ob['kind']!='authored':
                 raise ValueError(f'{m}: staged prop must be an authored world object')
-            if any(p.get('turn') for p in ob['parts']):
+            if any(p.get('turn') or p.get('offset_keys') for p in ob['parts']):
                 raise ValueError(f'{m}: moving parts are not supported by fixed-grip tracks')
             grips={i['id']:tuple(i['at']) for i in row['grips']}
             xyz=[q for p in ob['parts'] for q in composition.source_points(p)]

@@ -1006,6 +1006,30 @@
               "minimum": 0,
               "maximum": 4
             },
+            "runoff": {
+              "type": "array", "minItems": 2, "maxItems": 36,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {"type": "number", "minimum": -120, "maximum": 720},
+                  "at": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -8, "maximum": 8}},
+                  "width": {"type": "number", "minimum": 0.002, "maximum": 0.5}
+                },
+                "required": ["t", "at", "width"], "additionalProperties": false
+              }
+            },
+            "drip": {
+              "type": "object",
+              "properties": {
+                "source": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -8, "maximum": 8}},
+                "surface": {"type": "number", "minimum": -8, "maximum": 8},
+                "release": {"type": "number", "minimum": 0.08, "maximum": 720},
+                "build": {"type": "number", "minimum": 0.08, "maximum": 8},
+                "radius": {"type": "number", "minimum": 0.001, "maximum": 0.018}
+              },
+              "required": ["source", "surface", "release"],
+              "additionalProperties": false
+            },
             "parts": {
               "type": "array",
               "items": {
@@ -1055,6 +1079,18 @@
                     },
                     "minItems": 3,
                     "maxItems": 3
+                  },
+                  "offset_keys": {
+                    "type": "array", "minItems": 2, "maxItems": 48,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "t": {"type": "number", "minimum": 0, "maximum": 720},
+                        "at": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -8, "maximum": 8}},
+                        "ease": {"enum": ["linear", "smooth"]}
+                      },
+                      "required": ["t", "at"], "additionalProperties": false
+                    }
                   },
                   "pivot": {
                     "type": "array",
